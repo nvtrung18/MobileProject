@@ -4,16 +4,12 @@ plugins {
 
 android {
     namespace 'com.d2s.emoney'
-    compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
-    }
+    compileSdk 35
 
     defaultConfig {
-        applicationId "com.example.emoney"
+        applicationId "com.d2s.emoney"
         minSdk 24
-        targetSdk 36
+        targetSdk 35
         versionCode 1
         versionName "1.0"
 
@@ -35,7 +31,14 @@ android {
 dependencies {
     implementation libs.appcompat
     implementation libs.material
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
+    // Gọi API (OkHttp) và parse JSON (Gson)
+    implementation 'com.squareup.okhttp3:okhttp:4.11.0'
+    implementation 'com.google.code.gson:gson:2.10.1'
+
+    // Quét chữ ảnh (Google ML Kit)
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.0'
 }
