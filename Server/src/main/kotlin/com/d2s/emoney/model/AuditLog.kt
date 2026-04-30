@@ -23,12 +23,12 @@ class AuditLog(
     @Column(name = "entity_id")
     var entityId: Long? = null,
 
-    @Column(name = "old_value", columnDefinition = "TEXT")
+    @Column(name = "old_value")     // removed columnDefinition = "TEXT" for H2 compat
     var oldValue: String? = null,   // JSON snapshot
 
-    @Column(name = "new_value", columnDefinition = "TEXT")
+    @Column(name = "new_value")     // removed columnDefinition = "TEXT" for H2 compat
     var newValue: String? = null,   // JSON snapshot
 
-    @Column(name = "timestamp", nullable = false)
-    val timestamp: OffsetDateTime = OffsetDateTime.now()
+    @Column(name = "created_at", nullable = false)  // renamed from "timestamp" (reserved word)
+    val createdAt: OffsetDateTime = OffsetDateTime.now()
 )
