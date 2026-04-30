@@ -119,7 +119,7 @@ CREATE TABLE audit_logs (
     entity_id   BIGINT,                 -- ID of the affected row
     old_value   TEXT,                   -- JSON snapshot before change
     new_value   TEXT,                   -- JSON snapshot after change
-    "timestamp" TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- ============================================================
