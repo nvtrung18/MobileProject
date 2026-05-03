@@ -35,8 +35,8 @@ fun SettingsScreen(
     var notificationsEnabled by remember { mutableStateOf(true) }
     var showLogoutDialog by remember { mutableStateOf(false) }
 
-    val userName = "Quách Thành Nam"
-    val userEmail = "nam@gmail.com"
+    val userName = "Lê Hoàng Linh"
+    val userEmail = "linh@gmail.com"
     val userJob = "Sinh viên"
 
     Column(

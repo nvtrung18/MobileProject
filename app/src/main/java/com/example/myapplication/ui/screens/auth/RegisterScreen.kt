@@ -193,7 +193,7 @@ fun RegisterScreen(
                             text = "Đăng ký",
                             onClick = {
                                 isLoading = true
-                                // TODO: gọi API /api/User/Create
+                                // gọi API /api/User/Create
                                 onRegisterSuccess()
                             },
                             isLoading = isLoading

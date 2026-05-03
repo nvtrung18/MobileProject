@@ -60,7 +60,7 @@ fun DashboardScreen(
     onNavigateToNotifications: () -> Unit = {},
     onTransactionClick: (String) -> Unit = {}
 ) {
-    val userName = "Quách Thành Nam"
+    val userName = "Lê Hoàng Linh"
     val balance = 12_500_000L
     val totalIncome = 5_000_000L
     val totalExpense = 2_670_000L
