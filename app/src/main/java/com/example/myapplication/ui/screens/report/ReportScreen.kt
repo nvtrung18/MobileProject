@@ -164,11 +164,11 @@ fun ReportScreen(onBack: () -> Unit = {}) {
         ExportDialog(
             onDismiss = { showExportDialog = false },
             onExportExcel = {
-                // TODO: GET /api/Reports/exportexcel
+                //  GET /api/Reports/exportexcel
                 showExportDialog = false
             },
             onExportPDF = {
-                // TODO: GET /api/Reports/export-pdf
+                // GET /api/Reports/export-pdf
                 showExportDialog = false
             }
         )

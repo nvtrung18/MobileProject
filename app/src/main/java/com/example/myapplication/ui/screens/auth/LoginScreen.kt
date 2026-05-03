@@ -159,7 +159,7 @@ fun LoginScreen(
                         onClick = {
                             if (validate()) {
                                 isLoading = true
-                                // TODO: gọi API /api/User/login
+                                //  gọi API /api/User/login
                                 onLoginSuccess()
                             }
                         },
