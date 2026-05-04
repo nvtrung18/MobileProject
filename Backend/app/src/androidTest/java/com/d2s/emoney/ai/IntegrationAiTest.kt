@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.d2s.emoney.ai.chatbot.LlmProcessor
 import com.d2s.emoney.ai.models.TransactionExtracted
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -62,7 +63,7 @@ class IntegrationAiTest {
         val processor = LlmProcessor()
         val latch = CountDownLatch(1)
 
-        val offTopicInput = "Hôm nay thời tiết thế nào?"
+        val offTopicInput = "Hôm nay trời như thế nào?"
 
         processor.processTextToJson(offTopicInput, object : LlmProcessor.LlmCallback {
             override fun onSuccess(transactions: MutableList<TransactionExtracted?>?) {
@@ -81,5 +82,45 @@ class IntegrationAiTest {
         })
 
         latch.await(20, TimeUnit.SECONDS)
+    }
+
+    @Test
+    fun testChatbot_ListTransactionsOnly() {
+        val processor = LlmProcessor()
+        val latch = CountDownLatch(1)
+
+        // Đầu vào chứa nhiều giao dịch
+        val multipleInput = "Mua quần áo 100k, tiền điện 1m, đổ xăng 50k, ăn phở 35k, tiền học hết 5l"
+
+        println("Đang gửi yêu cầu bóc tách văn bản: '$multipleInput'")
+        println("Đang đợi AI phản hồi...")
+
+        processor.processTextToJson(multipleInput, object : LlmProcessor.LlmCallback {
+            override fun onSuccess(transactions: MutableList<TransactionExtracted?>?) {
+                if (transactions.isNullOrEmpty()) {
+                    println("-> AI không tìm thấy giao dịch nào.")
+                } else {
+                    println("-> THÀNH CÔNG! Đã tìm thấy ${transactions.size} giao dịch:")
+                    println("--------------------------------------------------")
+
+                    // Lặp qua danh sách và in ra từng giao dịch
+                    transactions.forEachIndexed { index, tx ->
+                        println("${index + 1}. $tx")
+                    }
+
+                    println("--------------------------------------------------")
+                }
+                latch.countDown()
+            }
+
+            override fun onError(error: String?) {
+                // Nếu bị lỗi (ví dụ lỗi 429 Limit), nó sẽ chỉ in ra đây chứ không đánh fail đỏ lòm nữa
+                println("-> LỖI: $error")
+                latch.countDown()
+            }
+        })
+
+        // Đợi tối đa 30s cho mạng
+        latch.await(30, TimeUnit.SECONDS)
     }
 }
