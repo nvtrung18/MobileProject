@@ -14,6 +14,9 @@
       <SelectionState runConfigName="testChatbot_ListTransactionsOnly()">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
+      <SelectionState runConfigName="testChatbot_OutOffTopic()">
+        <option name="selectionMode" value="DROPDOWN" />
+      </SelectionState>
     </selectionStates>
   </component>
 </project>

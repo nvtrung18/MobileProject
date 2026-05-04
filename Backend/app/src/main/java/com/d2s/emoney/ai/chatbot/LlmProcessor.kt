@@ -199,7 +199,7 @@ class LlmProcessor {
     }
 
     companion object {
-        private const val API_KEY = "AQ.Ab8RN6L70R8ucxtE9MeTWOnXxtKVVKHbpc-4rsedwwW6QrN0Sg"
+        private const val API_KEY = "AIzaSyDADUdnmmSKBMksrUtNU3ulieq3mE0VkjU"
         private const val API_BASE = "https://generativelanguage.googleapis.com/v1beta"
         private const val MODEL_NAME = "gemini-flash-latest"
         private fun getCurrentUrl(): String {
