@@ -1,0 +1,30 @@
+package com.example.myapplication.data
+
+import android.content.Context
+import com.example.myapplication.data.local.TokenDataStore
+import com.example.myapplication.data.network.RetrofitClient
+import com.example.myapplication.data.repository.*
+
+/**
+ * Manual DI container — single source of truth for all repositories.
+ * Initialise once in MainActivity before any ViewModel is created.
+ */
+object AppDependencies {
+
+    private lateinit var tokenStore: TokenDataStore
+
+    val authRepository       get() = AuthRepository(RetrofitClient.apiService, tokenStore)
+    val transactionRepository get() = TransactionRepository(RetrofitClient.apiService)
+    val budgetRepository      get() = BudgetRepository(RetrofitClient.apiService)
+    val savingsGoalRepository get() = SavingsGoalRepository(RetrofitClient.apiService)
+    val statisticsRepository  get() = StatisticsRepository(RetrofitClient.apiService)
+    val categoryRepository    get() = CategoryRepository(RetrofitClient.apiService)
+    val notificationRepository get() = NotificationRepository(RetrofitClient.apiService)
+
+    fun init(context: Context) {
+        tokenStore = TokenDataStore(context)
+        RetrofitClient.tokenStore = tokenStore  // wire auth interceptor
+    }
+
+    fun getTokenStore() = tokenStore
+}
