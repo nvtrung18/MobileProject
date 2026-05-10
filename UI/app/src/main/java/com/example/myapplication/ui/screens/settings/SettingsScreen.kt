@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 
@@ -29,15 +31,22 @@ import com.example.myapplication.ui.theme.*
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit = {},
-    onLogout: () -> Unit = {}
+    onLogout: () -> Unit = {},
+    viewModel: SettingsViewModel = viewModel()
 ) {
     var isDarkMode by remember { mutableStateOf(false) }
     var notificationsEnabled by remember { mutableStateOf(true) }
     var showLogoutDialog by remember { mutableStateOf(false) }
 
-    val userName = "Lê Hoàng Linh"
-    val userEmail = "linh@gmail.com"
-    val userJob = "Sinh viên"
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val userName  = uiState.fullName.ifBlank { "Người dùng" }
+    val userEmail = uiState.email
+    val userJob   = "Thành viên"
+
+    // Navigate to login after logout
+    LaunchedEffect(uiState.loggedOut) {
+        if (uiState.loggedOut) onLogout()
+    }
 
     Column(
         modifier = Modifier
@@ -194,7 +203,7 @@ fun SettingsScreen(
             title = { Text("Đăng xuất?", style = MaterialTheme.typography.headlineSmall) },
             text = { Text("Bạn có chắc muốn đăng xuất không?", style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)) },
             confirmButton = {
-                TextButton(onClick = { showLogoutDialog = false; onLogout() }) {
+                TextButton(onClick = { showLogoutDialog = false; viewModel.logout() }) {
                     Text("Đăng xuất", color = Expense, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                 }
             },
