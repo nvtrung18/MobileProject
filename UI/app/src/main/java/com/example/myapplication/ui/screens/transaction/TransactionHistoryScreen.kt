@@ -15,10 +15,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
-import com.example.myapplication.ui.screens.dashboard.TransactionItem
-import com.example.myapplication.ui.screens.dashboard.TransactionRow
-import com.example.myapplication.ui.screens.dashboard.mockTransactions
+import com.example.myapplication.ui.screens.dashboard.TransactionApiRow
 import com.example.myapplication.ui.theme.*
 
 /**
@@ -31,27 +31,28 @@ import com.example.myapplication.ui.theme.*
 @Composable
 fun TransactionHistoryScreen(
     onBack: () -> Unit = {},
-    onTransactionClick: (String) -> Unit = {}
+    onTransactionClick: (String) -> Unit = {},
+    viewModel: TransactionHistoryViewModel = viewModel()
 ) {
-    var searchQuery by remember { mutableStateOf("") }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var searchQuery    by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(0) } // 0=Tất cả, 1=Thu nhập, 2=Chi tiêu
 
     val filters = listOf("Tất cả", "Thu nhập", "Chi tiêu")
 
-    val filteredTransactions = mockTransactions.filter { tx ->
-        val matchesSearch = searchQuery.isEmpty() ||
-                tx.note.contains(searchQuery, ignoreCase = true) ||
-                tx.category.name.contains(searchQuery, ignoreCase = true)
-        val matchesFilter = when (selectedFilter) {
-            1 -> !tx.isExpense
-            2 -> tx.isExpense
-            else -> true
-        }
-        matchesSearch && matchesFilter
+    // Re-load when filter changes
+    LaunchedEffect(selectedFilter) {
+        val type = when (selectedFilter) { 1 -> "INCOME"; 2 -> "EXPENSE"; else -> null }
+        viewModel.load(type)
     }
 
-    // Group by date
-    val grouped = filteredTransactions.groupBy { it.date }
+    val allTransactions = uiState.transactions
+    val filteredTransactions = allTransactions.filter { tx ->
+        searchQuery.isEmpty() ||
+            (tx.note ?: "").contains(searchQuery, ignoreCase = true) ||
+            (tx.categoryName ?: "").contains(searchQuery, ignoreCase = true)
+    }
+    val grouped = filteredTransactions.groupBy { it.transactionDate }
 
     Scaffold(
         topBar = {
@@ -65,17 +66,12 @@ fun TransactionHistoryScreen(
                 .padding(padding)
         ) {
             // ── Summary row ───────────────────────────────────────────────────
-            val totalIncome = filteredTransactions.filter { !it.isExpense }.sumOf { it.amount }
-            val totalExpense = filteredTransactions.filter { it.isExpense }.sumOf { it.amount }
-
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                SummaryChip(label = "Thu nhập", amount = totalIncome, color = Income, modifier = Modifier.weight(1f))
-                SummaryChip(label = "Chi tiêu", amount = totalExpense, color = Expense, modifier = Modifier.weight(1f))
+                SummaryChip(label = "Thu nhập", amount = uiState.totalIncome.toLong(), color = Income, modifier = Modifier.weight(1f))
+                SummaryChip(label = "Chi tiêu", amount = uiState.totalExpense.toLong(), color = Expense, modifier = Modifier.weight(1f))
             }
 
             // ── Search ────────────────────────────────────────────────────────
@@ -143,31 +139,24 @@ fun TransactionHistoryScreen(
             Spacer(Modifier.height(8.dp))
 
             // ── List ─────────────────────────────────────────────────────────
-            if (filteredTransactions.isEmpty()) {
-                EmptyState(
-                    emoji = "🔍",
-                    title = "Không tìm thấy",
-                    subtitle = "Thử tìm với từ khóa khác",
-                    modifier = Modifier.weight(1f)
-                )
+            if (uiState.isLoading) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Primary)
+                }
+            } else if (filteredTransactions.isEmpty()) {
+                EmptyState(emoji = "🔍", title = "Không tìm thấy", subtitle = "Thử tìm với từ khóa khác", modifier = Modifier.weight(1f))
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     grouped.forEach { (date, transactions) ->
                         item {
                             Text(
                                 text = date,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    color = TextSecondary,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
+                                style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary, fontWeight = FontWeight.SemiBold),
                                 modifier = Modifier.padding(vertical = 4.dp)
                             )
                         }
-                        items(transactions) { tx ->
-                            TransactionRow(transaction = tx, onClick = { onTransactionClick(tx.id) })
+                        items(transactions, key = { it.id }) { tx ->
+                            TransactionApiRow(transaction = tx, onClick = { onTransactionClick(tx.id.toString()) })
                         }
                     }
                     item { Spacer(Modifier.height(80.dp)) }
