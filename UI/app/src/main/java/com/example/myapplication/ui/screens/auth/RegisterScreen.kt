@@ -20,6 +20,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 
@@ -35,14 +37,16 @@ import com.example.myapplication.ui.theme.*
 @Composable
 fun RegisterScreen(
     onRegisterSuccess: () -> Unit = {},
-    onNavigateToLogin: () -> Unit = {}
+    onNavigateToLogin: () -> Unit = {},
+    viewModel: RegisterViewModel = viewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentStep by remember { mutableStateOf(1) }
 
     // Step 1
-    var firstName by remember { mutableStateOf("") }
-    var lastName by remember { mutableStateOf("") }
-    var birthday by remember { mutableStateOf("") }
+    var firstName  by remember { mutableStateOf("") }
+    var lastName   by remember { mutableStateOf("") }
+    var birthday   by remember { mutableStateOf("") }
     var occupation by remember { mutableStateOf("") }
 
     // Step 2
@@ -50,10 +54,27 @@ fun RegisterScreen(
     var phone by remember { mutableStateOf("") }
 
     // Step 3
-    var password by remember { mutableStateOf("") }
+    var password        by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
 
-    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val isLoading = uiState is RegisterUiState.Loading
+
+    // Navigate on success
+    LaunchedEffect(uiState) {
+        when (val s = uiState) {
+            is RegisterUiState.Success -> {
+                viewModel.resetState()
+                onRegisterSuccess()
+            }
+            is RegisterUiState.Error -> {
+                errorMessage = s.message
+                viewModel.resetState()
+            }
+            else -> {}
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Header gradient
@@ -182,19 +203,22 @@ fun RegisterScreen(
 
                     Spacer(Modifier.height(4.dp))
 
-                    // Action button
                     if (currentStep < 3) {
-                        PrimaryButton(
-                            text = "Tiếp tục",
-                            onClick = { currentStep++ }
-                        )
+                        PrimaryButton(text = "Tiếp tục", onClick = { currentStep++ })
                     } else {
+                        // Error snackbar
+                        errorMessage?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall.copy(color = Expense))
+                        }
                         PrimaryButton(
                             text = "Đăng ký",
                             onClick = {
-                                isLoading = true
-                                // gọi API /api/User/Create
-                                onRegisterSuccess()
+                                if (password == confirmPassword && password.length >= 6) {
+                                    val fullName = "$firstName $lastName".trim()
+                                    viewModel.register(email, password, fullName.ifEmpty { null })
+                                } else {
+                                    errorMessage = "Mật khẩu không khớp hoặc quá ngắn"
+                                }
                             },
                             isLoading = isLoading
                         )
