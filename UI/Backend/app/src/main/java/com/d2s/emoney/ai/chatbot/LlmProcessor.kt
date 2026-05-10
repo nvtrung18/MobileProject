@@ -84,13 +84,17 @@ class LlmProcessor {
     }
 
     fun processTextToJson(userInputOrReceiptText: String?, callback: LlmCallback) {
-        val prompt =
-            "Bạn là trợ lý tài chính. Hãy trích xuất danh sách chi tiêu từ văn bản sau.\n" +
-                    "YÊU CẦU:\n" +
-                    "1. Trả về DUY NHẤT một mảng JSON sạch, không kèm giải thích hay markdown.\n" +
-                    "2. Nếu không có thông tin chi tiêu, trả về [].\n" +
-                    "3. Cấu trúc mỗi object: {\"amount\": số nguyên, \"category\": \"Ăn uống\"|\"Đi lại\"|\"Mua sắm\"|\"Hóa đơn\"|\"Khác\", \"note\": \"tên món\"}.\n\n" +
-                    "Văn bản: \"$userInputOrReceiptText\""
+        val prompt = """
+                        Bạn là một chuyên gia tài chính. Hãy đọc văn bản sau và trích xuất TẤT CẢ các khoản chi tiêu.
+                        YÊU CẦU BẮT BUỘC:
+                                1. Trả về DUY NHẤT một mảng JSON sạch, tuyệt đối không có markdown (như ```json) hay text giải thích.
+                                2. Phải trích xuất ĐẦY ĐỦ mọi giao dịch có trong câu (Ví dụ câu có 2 khoản chi thì mảng phải có 2 objects).
+                                3. Tự động quy đổi tiền tệ ra số nguyên: 'k' = 1000, 'm'/'tr'/'củ' = 1000000 (Ví dụ: "100k" -> 100000, "1m" -> 1000000).
+                                4. Cấu trúc mỗi object phải đúng như sau: {"amount": số nguyên, "category": "Ăn uống"|"Đi lại"|"Mua sắm"|"Hóa đơn"|"Khác", "note": "tên món"}.
+                                5. Nếu câu không chứa thông tin chi tiêu nào, trả về [].
+    
+    Văn bản cần xử lý: "$userInputOrReceiptText"
+""".trimIndent()
 
         sendRequest(prompt, null, callback)
     }
@@ -195,7 +199,7 @@ class LlmProcessor {
     }
 
     companion object {
-        private const val API_KEY = "AQ.Ab8RN6L70R8ucxtE9MeTWOnXxtKVVKHbpc-4rsedwwW6QrN0Sg"
+        private const val API_KEY = "AIzaSyDADUdnmmSKBMksrUtNU3ulieq3mE0VkjU"
         private const val API_BASE = "https://generativelanguage.googleapis.com/v1beta"
         private const val MODEL_NAME = "gemini-flash-latest"
         private fun getCurrentUrl(): String {
