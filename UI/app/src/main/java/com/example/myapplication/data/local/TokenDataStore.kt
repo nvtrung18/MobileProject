@@ -4,12 +4,12 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-// Extension property — creates one DataStore instance per app
 val Context.tokenDataStore: DataStore<Preferences> by preferencesDataStore(name = "auth_tokens")
 
 class TokenDataStore(private val context: Context) {
@@ -17,19 +17,33 @@ class TokenDataStore(private val context: Context) {
     companion object {
         private val KEY_ACCESS_TOKEN  = stringPreferencesKey("access_token")
         private val KEY_REFRESH_TOKEN = stringPreferencesKey("refresh_token")
+        private val KEY_USER_ID       = longPreferencesKey("user_id")
+        private val KEY_FULL_NAME     = stringPreferencesKey("full_name")
+        private val KEY_EMAIL         = stringPreferencesKey("email")
     }
 
-    val accessToken: Flow<String?> = context.tokenDataStore.data
-        .map { prefs -> prefs[KEY_ACCESS_TOKEN] }
+    val accessToken: Flow<String?> = context.tokenDataStore.data.map { it[KEY_ACCESS_TOKEN] }
+    val userId:      Flow<Long?>   = context.tokenDataStore.data.map { it[KEY_USER_ID] }
+    val fullName:    Flow<String?> = context.tokenDataStore.data.map { it[KEY_FULL_NAME] }
+    val email:       Flow<String?> = context.tokenDataStore.data.map { it[KEY_EMAIL] }
 
-    suspend fun saveTokens(accessToken: String, refreshToken: String) {
+    suspend fun saveSession(
+        accessToken: String,
+        refreshToken: String,
+        userId: Long,
+        fullName: String?,
+        email: String
+    ) {
         context.tokenDataStore.edit { prefs ->
             prefs[KEY_ACCESS_TOKEN]  = accessToken
             prefs[KEY_REFRESH_TOKEN] = refreshToken
+            prefs[KEY_USER_ID]       = userId
+            prefs[KEY_FULL_NAME]     = fullName ?: ""
+            prefs[KEY_EMAIL]         = email
         }
     }
 
-    suspend fun clearTokens() {
+    suspend fun clearSession() {
         context.tokenDataStore.edit { it.clear() }
     }
 }
