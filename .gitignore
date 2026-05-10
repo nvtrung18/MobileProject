@@ -1,16 +1,30 @@
+# ── Gradle ────────────────────────────────────────────────────────────────────
 *.iml
 .gradle
 /local.properties
+local.properties
+/build
+**/build/
+/captures
+.externalNativeBuild
+.cxx
+
+# ── IDE (Android Studio / IntelliJ) ──────────────────────────────────────────
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/misc.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager.xml
+/.idea/MobileProject.iml
+
+# ── OS ────────────────────────────────────────────────────────────────────────
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
-.idea/misc.xml
+Thumbs.db
+
+# ── Old / duplicate modules (removed from project) ────────────────────────────
+UI/Backend/
+Backend/build/
