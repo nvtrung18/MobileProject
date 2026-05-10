@@ -15,6 +15,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.myapplication.data.network.model.CategoryExpenseResponse
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 
@@ -27,24 +30,21 @@ import com.example.myapplication.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportScreen(onBack: () -> Unit = {}) {
+fun ReportScreen(
+    onBack: () -> Unit = {},
+    viewModel: ReportViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedPeriod by remember { mutableStateOf(0) }
     var showExportDialog by remember { mutableStateOf(false) }
 
     val periods = listOf("Tuần", "Tháng", "Năm")
 
-    val totalIncome = 5_000_000L
-    val totalExpense = 2_670_000L
-    val balance = totalIncome - totalExpense
-
-    // Category breakdown mock
-    val breakdown = listOf(
-        Triple(defaultCategories[0], 500_000L, 0.19f),
-        Triple(defaultCategories[6], 3_000_000L, 0.45f),
-        Triple(defaultCategories[1], 120_000L, 0.09f),
-        Triple(defaultCategories[4], 350_000L, 0.13f),
-        Triple(defaultCategories[7], 700_000L, 0.26f)
-    )
+    val totalIncome  = uiState.totalIncome
+    val totalExpense = uiState.totalExpense
+    val balance      = totalIncome - totalExpense
+    val breakdown    = uiState.categoryBreakdown
+    val totalBreakdown = breakdown.sumOf { it.total }.takeIf { it > 0 } ?: 1.0
 
     Scaffold(
         topBar = {
@@ -98,34 +98,23 @@ fun ReportScreen(onBack: () -> Unit = {}) {
             // ── Summary cards ─────────────────────────────────────────────────
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SummaryReportCard("Thu nhập", totalIncome, Income, "📈", modifier = Modifier.weight(1f))
-                    SummaryReportCard("Chi tiêu", totalExpense, Expense, "📉", modifier = Modifier.weight(1f))
+                    SummaryReportCard("Thu nhập", totalIncome.toLong(), Income, "📈", modifier = Modifier.weight(1f))
+                    SummaryReportCard("Chi tiêu", totalExpense.toLong(), Expense, "📉", modifier = Modifier.weight(1f))
                 }
             }
 
             // Balance
             item {
                 AppCard(backgroundColor = PrimaryContainer) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column {
                             Text("Số dư cuối kỳ", style = MaterialTheme.typography.bodyMedium.copy(color = Primary))
                             Text(
-                                text = formatVNDFull(balance),
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    color = if (balance >= 0) Income else Expense,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                text = formatVNDFull(balance.toLong()),
+                                style = MaterialTheme.typography.headlineMedium.copy(color = if (balance >= 0) Income else Expense, fontWeight = FontWeight.Bold)
                             )
                         }
-                        Text(
-                            text = if (balance >= 0) "✅ Tốt" else "⚠️ Cẩn thận",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontSize = 14.sp
-                        )
+                        Text(if (balance >= 0) "✅ Tốt" else "⚠️ Cẩn thận", style = MaterialTheme.typography.labelLarge, fontSize = 14.sp)
                     }
                 }
             }
@@ -145,12 +134,20 @@ fun ReportScreen(onBack: () -> Unit = {}) {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionHeader(title = "Theo danh mục")
-                        breakdown.forEach { (cat, amount, percent) ->
-                            CategoryBreakdownRow(
-                                category = cat,
-                                amount = amount,
-                                percentage = percent
-                            )
+                        if (uiState.isLoading) {
+                            Box(Modifier.fillMaxWidth().height(60.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = Primary, modifier = Modifier.size(24.dp))
+                            }
+                        } else if (breakdown.isEmpty()) {
+                            Text("Chưa có dữ liệu", style = MaterialTheme.typography.bodySmall.copy(color = TextSecondary))
+                        } else {
+                            breakdown.forEach { cat ->
+                                CategoryBreakdownRow(
+                                    name       = cat.categoryName,
+                                    amount     = cat.total.toLong(),
+                                    percentage = (cat.total / totalBreakdown).toFloat()
+                                )
+                            }
                         }
                     }
                 }
@@ -176,13 +173,7 @@ fun ReportScreen(onBack: () -> Unit = {}) {
 }
 
 @Composable
-private fun SummaryReportCard(
-    label: String,
-    amount: Long,
-    color: Color,
-    emoji: String,
-    modifier: Modifier = Modifier
-) {
+private fun SummaryReportCard(label: String, amount: Long, color: Color, emoji: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -246,48 +237,19 @@ private fun SimpleBarChart() {
 }
 
 @Composable
-private fun CategoryBreakdownRow(
-    category: CategoryInfo,
-    amount: Long,
-    percentage: Float
-) {
+private fun CategoryBreakdownRow(name: String, amount: Long, percentage: Float) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(text = category.emoji, fontSize = 18.sp)
-                Text(text = category.name, style = MaterialTheme.typography.bodyMedium)
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${(percentage * 100).toInt()}%",
-                    style = MaterialTheme.typography.labelMedium.copy(color = TextSecondary)
-                )
-                Text(
-                    text = formatVND(amount),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        color = Expense,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(text = name, style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(text = "${(percentage * 100).toInt()}%", style = MaterialTheme.typography.labelMedium.copy(color = TextSecondary))
+                Text(text = formatVND(amount), style = MaterialTheme.typography.titleSmall.copy(color = Expense, fontWeight = FontWeight.SemiBold))
             }
         }
         LinearProgressIndicator(
-            progress = { percentage },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
-            color = category.color,
+            progress = { percentage.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+            color = Primary,
             trackColor = BorderLight
         )
     }
