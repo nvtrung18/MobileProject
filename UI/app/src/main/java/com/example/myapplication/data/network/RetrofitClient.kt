@@ -93,11 +93,11 @@ object RetrofitClient {
                     // Persist the new tokens
                     runBlocking {
                         store.saveSession(
-                            accessToken  = body.accessToken,
+                            accessToken = body.accessToken,
                             refreshToken = body.refreshToken ?: refreshToken,
-                            userId       = runBlocking { store.userId.first() } ?: 0L,
-                            fullName     = runBlocking { store.fullName.first() },
-                            email        = runBlocking { store.email.first() } ?: ""
+                            userId = runBlocking { store.userId.first() } ?: 0L,
+                            fullName = runBlocking { store.fullName.first() },
+                            email = runBlocking { store.email.first() } ?: ""
                         )
                     }
                     // Retry original request with new access token
