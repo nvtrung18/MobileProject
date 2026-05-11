@@ -110,24 +110,27 @@ class GeminiService(
         Không trả lời các chủ đề không liên quan đến tài chính.
     """.trimIndent()
 
-    private fun buildReceiptPrompt(ocrText: String) = """
-        Phân tích văn bản OCR từ hóa đơn sau và trả về JSON.
-        
-        OCR text:
-        """
-        $ocrText
-        """
-        
-        Trả về JSON với format sau (không có markdown, chỉ JSON thuần):
-        {
-          "amount": <số tiền dạng số thực, null nếu không tìm thấy>,
-          "type": "EXPENSE",
-          "categoryHint": <tên danh mục gợi ý bằng tiếng Anh, ví dụ: "Food & Drink", "Health", "Transport">,
-          "note": <tên cửa hàng hoặc mô tả ngắn>,
-          "date": <ngày dạng yyyy-MM-dd hoặc null>,
-          "confidence": <"HIGH" nếu amount rõ ràng, "MEDIUM" nếu ước tính, "LOW" nếu không chắc>
-        }
-    """.trimIndent()
+    private fun buildReceiptPrompt(ocrText: String): String {
+        val q = "\"\"\""
+        return """
+            Phân tích văn bản OCR từ hóa đơn sau và trả về JSON.
+            
+            OCR text:
+            $q
+            $ocrText
+            $q
+            
+            Trả về JSON với format sau (không có markdown, chỉ JSON thuần):
+            {
+              "amount": <số tiền dạng số thực, null nếu không tìm thấy>,
+              "type": "EXPENSE",
+              "categoryHint": <tên danh mục gợi ý bằng tiếng Anh, ví dụ: Food and Drink, Health, Transport>,
+              "note": <tên cửaa hàng hoặc mô tả ngắn>,
+              "date": <ngày dạng yyyy-MM-dd hoặc null>,
+              "confidence": <HIGH nếu amount rõ ràng, MEDIUM nếu ước tính, LOW nếu không chắc>
+            }
+        """.trimIndent()
+    }
 
     private fun parseReceiptJson(raw: String): ParseReceiptResponse {
         // Strip possible markdown code fences
