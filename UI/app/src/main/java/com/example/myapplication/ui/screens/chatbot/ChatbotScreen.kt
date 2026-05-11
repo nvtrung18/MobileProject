@@ -18,6 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 import java.util.UUID
@@ -53,13 +55,15 @@ val welcomeMessage = ChatMessage(
 )
 
 @Composable
-fun ChatbotScreen(onBack: () -> Unit = {}) {
+fun ChatbotScreen(
+    onBack: () -> Unit = {},
+    viewModel: ChatbotViewModel = viewModel()
+) {
     var inputText by remember { mutableStateOf("") }
-    var isTyping by remember { mutableStateOf(false) }
-    var messages by remember { mutableStateOf(listOf(welcomeMessage)) }
+    val messages  by viewModel.messages.collectAsStateWithLifecycle()
+    val isTyping  by viewModel.isTyping.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
-    // Quick prompts
     val quickPrompts = listOf(
         "Hôm nay tôi chi bao nhiêu?",
         "Ăn trưa 50k",
@@ -68,9 +72,7 @@ fun ChatbotScreen(onBack: () -> Unit = {}) {
     )
 
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size - 1)
-        }
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
     }
 
     Scaffold(
@@ -126,17 +128,8 @@ fun ChatbotScreen(onBack: () -> Unit = {}) {
                             BotBubble(message = msg)
                             TransactionSuggestionCard(
                                 suggestion = suggestion,
-                                onConfirm = {
-                                    // TODO: POST /api/Transactions/Create
-                                    messages = messages + ChatMessage(
-                                        id = UUID.randomUUID().toString(),
-                                        content = "✅ Đã thêm giao dịch thành công!",
-                                        type = MessageType.BOT
-                                    )
-                                },
-                                onCancel = {
-                                    messages = messages.dropLast(1)
-                                }
+                                onConfirm = { viewModel.confirmSuggestion() },
+                                onCancel  = { viewModel.dismissSuggestion() }
                             )
                         }
                     }
@@ -154,22 +147,10 @@ fun ChatbotScreen(onBack: () -> Unit = {}) {
                 text = inputText,
                 onTextChange = { inputText = it },
                 onSend = {
-                    if (inputText.isNotEmpty()) {
-                        val userMsg = ChatMessage(
-                            id = UUID.randomUUID().toString(),
-                            content = inputText,
-                            type = MessageType.USER
-                        )
-                        messages = messages + userMsg
-                        val query = inputText
+                    val msg = inputText.trim()
+                    if (msg.isNotEmpty()) {
+                        viewModel.send(msg)
                         inputText = ""
-                        isTyping = true
-
-                        // Simulate bot response
-                        // TODO: thay bằng POST /api/Chatbot/extract
-                        isTyping = false
-                        val botResponse = generateMockResponse(query)
-                        messages = messages + botResponse
                     }
                 }
             )

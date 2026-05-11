@@ -14,11 +14,11 @@ class AuthRepository(
         val result = safeApiCall { api.login(LoginRequest(email, password)) }
         result.onSuccess { auth ->
             tokenStore.saveSession(
-                accessToken  = auth.accessToken,
+                accessToken = auth.accessToken,
                 refreshToken = auth.refreshToken,
-                userId       = auth.userId,
-                fullName     = auth.fullName,
-                email        = auth.email
+                userId = auth.userId,
+                fullName = auth.fullName,
+                email = auth.email
             )
         }
         return result
@@ -28,11 +28,11 @@ class AuthRepository(
         val result = safeApiCall { api.register(RegisterRequest(email, password, fullName)) }
         result.onSuccess { auth ->
             tokenStore.saveSession(
-                accessToken  = auth.accessToken,
+                accessToken = auth.accessToken,
                 refreshToken = auth.refreshToken,
-                userId       = auth.userId,
-                fullName     = auth.fullName,
-                email        = auth.email
+                userId = auth.userId,
+                fullName = auth.fullName,
+                email = auth.email
             )
         }
         return result

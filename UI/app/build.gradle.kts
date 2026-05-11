@@ -67,6 +67,21 @@ dependencies {
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
+    // ML Kit — on-device OCR for the receipt scanner
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+
+    // CameraX — live camera preview + image capture
+    implementation("androidx.camera:camera-core:1.3.4")
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
+
+    // Accompanist permissions (runtime camera permission request)
+    implementation("com.google.accompanist:accompanist-permissions:0.34.0")
+
+    // Coil — load image URIs in Compose for gallery preview
+    implementation("io.coil-kt:coil-compose:2.6.0")
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
