@@ -96,6 +96,7 @@ data class CategoryExpenseResponse(
 
 data class BudgetRequest(
     val limitAmount: Double,
+    val name: String?,
     val month: Int,
     val year: Int,
     val categoryId: Long?
@@ -103,6 +104,7 @@ data class BudgetRequest(
 
 data class BudgetResponse(
     val id: Long,
+    val name: String?,
     val categoryId: Long?,
     val categoryName: String?,
     val limitAmount: Double,
