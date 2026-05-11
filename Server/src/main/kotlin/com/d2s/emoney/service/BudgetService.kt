@@ -38,13 +38,14 @@ class BudgetService(
         if (budgetRepository.existsByUserIdAndCategoryIdAndMonthAndYear(userId, request.categoryId, request.month, request.year))
             throw BadRequestException("Budget already exists for this category and period")
         val budget = budgetRepository.save(
-            Budget(user = user, category = category, limitAmount = request.limitAmount, month = request.month, year = request.year)
+            Budget(user = user, name = request.name, category = category, limitAmount = request.limitAmount, month = request.month, year = request.year)
         )
         return BudgetResponse.from(budget)
     }
 
     fun update(userId: Long, id: Long, request: BudgetRequest): BudgetResponse {
         val budget = findOwned(userId, id)
+        budget.name = request.name
         budget.limitAmount = request.limitAmount
         budget.month = request.month
         budget.year = request.year
