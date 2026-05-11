@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/report/ReportScreen.kt
@@ -49,7 +50,7 @@ fun ReportScreen(onBack: () -> Unit = {}) {
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Báo cáo",
+                title = "Báo cáo".tr,
                 onBackClick = onBack,
                 actions = {
                     IconButton(onClick = { showExportDialog = true }) {
@@ -58,7 +59,7 @@ fun ReportScreen(onBack: () -> Unit = {}) {
                 }
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -71,7 +72,7 @@ fun ReportScreen(onBack: () -> Unit = {}) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SurfaceVariant)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(4.dp)
                 ) {
                     periods.forEachIndexed { index, period ->
@@ -87,7 +88,7 @@ fun ReportScreen(onBack: () -> Unit = {}) {
                             Text(
                                 text = period,
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    color = if (selectedPeriod == index) Color.White else TextSecondary
+                                    color = if (selectedPeriod == index) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -105,16 +106,16 @@ fun ReportScreen(onBack: () -> Unit = {}) {
 
             // Balance
             item {
-                AppCard(backgroundColor = PrimaryContainer) {
+                AppCard(backgroundColor = MaterialTheme.colorScheme.primaryContainer) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Số dư cuối kỳ", style = MaterialTheme.typography.bodyMedium.copy(color = Primary))
+                            Text("Số dư cuối kỳ".tr, style = MaterialTheme.typography.bodyMedium.copy(color = Primary))
                             Text(
-                                text = formatVNDFull(balance),
+                                text = formatCurrencyFull(balance),
                                 style = MaterialTheme.typography.headlineMedium.copy(
                                     color = if (balance >= 0) Income else Expense,
                                     fontWeight = FontWeight.Bold
@@ -134,7 +135,7 @@ fun ReportScreen(onBack: () -> Unit = {}) {
             item {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Chi tiêu theo ngày", style = MaterialTheme.typography.titleMedium)
+                        Text("Chi tiêu theo ngày".tr, style = MaterialTheme.typography.titleMedium)
                         SimpleBarChart()
                     }
                 }
@@ -144,7 +145,7 @@ fun ReportScreen(onBack: () -> Unit = {}) {
             item {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SectionHeader(title = "Theo danh mục")
+                        SectionHeader(title = "Theo danh mục".tr)
                         breakdown.forEach { (cat, amount, percent) ->
                             CategoryBreakdownRow(
                                 category = cat,
@@ -198,7 +199,7 @@ private fun SummaryReportCard(
                 Text(text = label, style = MaterialTheme.typography.labelMedium.copy(color = color))
             }
             Text(
-                text = formatVND(amount),
+                text = formatCurrency(amount),
                 style = MaterialTheme.typography.titleLarge.copy(
                     color = color,
                     fontWeight = FontWeight.Bold
@@ -270,10 +271,10 @@ private fun CategoryBreakdownRow(
             ) {
                 Text(
                     text = "${(percentage * 100).toInt()}%",
-                    style = MaterialTheme.typography.labelMedium.copy(color = TextSecondary)
+                    style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 Text(
-                    text = formatVND(amount),
+                    text = formatCurrency(amount),
                     style = MaterialTheme.typography.titleSmall.copy(
                         color = Expense,
                         fontWeight = FontWeight.SemiBold
@@ -288,7 +289,7 @@ private fun CategoryBreakdownRow(
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp)),
             color = category.color,
-            trackColor = BorderLight
+            trackColor = MaterialTheme.colorScheme.outlineVariant
         )
     }
 }
@@ -302,25 +303,24 @@ private fun ExportDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Xuất báo cáo", style = MaterialTheme.typography.headlineSmall)
+            Text("Xuất báo cáo".tr, style = MaterialTheme.typography.headlineSmall)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    "Chọn định dạng file bạn muốn xuất:",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                Text("Chọn định dạng file bạn muốn xuất:".tr,
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 ExportOption(
                     emoji = "📊",
-                    label = "Xuất file Excel (.xlsx)",
-                    subtitle = "Dữ liệu dạng bảng, dễ chỉnh sửa",
+                    label = "Xuất file Excel (.xlsx)".tr,
+                    subtitle = "Dữ liệu dạng bảng, dễ chỉnh sửa".tr,
                     color = Income,
                     onClick = onExportExcel
                 )
                 ExportOption(
                     emoji = "📄",
-                    label = "Xuất file PDF",
-                    subtitle = "Báo cáo hoàn chỉnh, dùng để in",
+                    label = "Xuất file PDF".tr,
+                    subtitle = "Báo cáo hoàn chỉnh, dùng để in".tr,
                     color = Expense,
                     onClick = onExportPDF
                 )
@@ -328,10 +328,10 @@ private fun ExportDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Huỷ") }
+            TextButton(onClick = onDismiss) { Text("Huỷ".tr) }
         },
         shape = RoundedCornerShape(24.dp),
-        containerColor = Surface
+        containerColor = MaterialTheme.colorScheme.surface
     )
 }
 

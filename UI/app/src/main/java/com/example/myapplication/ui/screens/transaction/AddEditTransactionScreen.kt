@@ -22,7 +22,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.components.*
-import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.myapplication.data.local.entity.TransactionEntity
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/transaction/AddEditTransactionScreen.kt
@@ -37,8 +39,10 @@ import com.example.myapplication.ui.theme.*
 fun AddEditTransactionScreen(
     transactionId: String? = null,
     onBack: () -> Unit = {},
-    onSaveSuccess: () -> Unit = {}
+    onSaveSuccess: () -> Unit = {},
+    viewModel: AddTransactionViewModel = viewModel()
 ) {
+    val uiLoading by viewModel.isLoading.collectAsState()
     val isEdit = transactionId != null
 
     var isExpense by remember { mutableStateOf(true) }
@@ -47,6 +51,7 @@ fun AddEditTransactionScreen(
     var note by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("15/11/2025") }
     var isLoading by remember { mutableStateOf(false) }
+    val isActuallyLoading = isLoading || uiLoading
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var amountError by remember { mutableStateOf("") }
@@ -78,7 +83,7 @@ fun AddEditTransactionScreen(
                 }
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -108,8 +113,8 @@ fun AddEditTransactionScreen(
             // ── Category selector ─────────────────────────────────────────────
             AppCard {
                 Text(
-                    text = "Chọn danh mục",
-                    style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary)
+                    text = "Chọn danh mục".tr,
+                    style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 Spacer(Modifier.height(12.dp))
                 LazyVerticalGrid(
@@ -134,7 +139,7 @@ fun AddEditTransactionScreen(
                     AppTextField(
                         value = note,
                         onValueChange = { note = it },
-                        placeholder = "Nhập ghi chú...",
+                        placeholder = "Nhập ghi chú...".tr,
                         leadingIcon = Icons.Default.Notes,
                         singleLine = false
                     )
@@ -143,7 +148,7 @@ fun AddEditTransactionScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(SurfaceVariant)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .clickable { showDatePicker = true }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -161,8 +166,8 @@ fun AddEditTransactionScreen(
                             )
                             Column {
                                 Text(
-                                    text = "Ngày giao dịch",
-                                    style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary)
+                                    text = "Ngày giao dịch".tr,
+                                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 )
                                 Text(
                                     text = date,
@@ -173,7 +178,7 @@ fun AddEditTransactionScreen(
                         Icon(
                             imageVector = Icons.Default.ChevronRight,
                             contentDescription = null,
-                            tint = TextSecondary
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -185,19 +190,24 @@ fun AddEditTransactionScreen(
             if (isEdit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PrimaryButton(
-                        text = "Lưu",
+                        text = "Lưu".tr,
                         onClick = {
                             if (validateAmount(amount).also { amountError = it }.isEmpty()) {
-                                isLoading = true
-                                // TODO: PUT /api/Transactions/Update
-                                onSaveSuccess()
+                                viewModel.saveTransaction(
+                                    id = transactionId,
+                                    amount = amount.toLong(),
+                                    note = note,
+                                    categoryId = selectedCategory.id,
+                                    isExpense = isExpense,
+                                    onSuccess = onSaveSuccess
+                                )
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        isLoading = isLoading
+                        isLoading = isActuallyLoading
                     )
                     OutlineButton(
-                        text = "Xóa",
+                        text = "Xóa".tr,
                         onClick = { showDeleteDialog = true },
                         modifier = Modifier.weight(1f),
                         color = Expense
@@ -205,15 +215,19 @@ fun AddEditTransactionScreen(
                 }
             } else {
                 PrimaryButton(
-                    text = "Lưu giao dịch",
+                    text = "Lưu giao dịch".tr,
                     onClick = {
                         if (validateAmount(amount).also { amountError = it }.isEmpty()) {
-                            isLoading = true
-                            // TODO: POST /api/Transactions/Create
-                            onSaveSuccess()
+                            viewModel.saveTransaction(
+                                amount = amount.toLong(),
+                                note = note,
+                                categoryId = selectedCategory.id,
+                                isExpense = isExpense,
+                                onSuccess = onSaveSuccess
+                            )
                         }
                     },
-                    isLoading = isLoading
+                    isLoading = isActuallyLoading
                 )
             }
 
@@ -230,24 +244,25 @@ fun AddEditTransactionScreen(
             icon = {
                 Icon(Icons.Default.DeleteForever, contentDescription = null, tint = Expense, modifier = Modifier.size(32.dp))
             },
-            title = { Text("Xóa giao dịch?", style = MaterialTheme.typography.headlineSmall) },
-            text = { Text("Bạn không thể hoàn tác hành động này.", style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)) },
+            title = { Text("Xóa giao dịch?".tr, style = MaterialTheme.typography.headlineSmall) },
+            text = { Text("Bạn không thể hoàn tác hành động này.".tr, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteDialog = false
-                    // TODO: DELETE /api/Transactions/Delete
-                    onBack()
+                    if (transactionId != null) {
+                        viewModel.deleteTransaction(transactionId, onDeleted = onBack)
+                    }
                 }) {
-                    Text("Xóa", color = Expense, fontWeight = FontWeight.SemiBold)
+                    Text("Xóa".tr, color = Expense, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Hủy")
+                    Text("Hủy".tr)
                 }
             },
             shape = RoundedCornerShape(24.dp),
-            containerColor = Surface
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
 }
@@ -268,11 +283,11 @@ private fun TypeToggle(isExpense: Boolean, onToggle: (Boolean) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(SurfaceVariant)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(4.dp)
     ) {
-        TypeTab(text = "Chi tiêu", isSelected = isExpense, color = Expense, onClick = { onToggle(true) }, modifier = Modifier.weight(1f))
-        TypeTab(text = "Thu nhập", isSelected = !isExpense, color = Income, onClick = { onToggle(false) }, modifier = Modifier.weight(1f))
+        TypeTab(text = "Chi tiêu".tr, isSelected = isExpense, color = Expense, onClick = { onToggle(true) }, modifier = Modifier.weight(1f))
+        TypeTab(text = "Thu nhập".tr, isSelected = !isExpense, color = Income, onClick = { onToggle(false) }, modifier = Modifier.weight(1f))
     }
 }
 
@@ -295,7 +310,7 @@ private fun TypeTab(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                color = if (isSelected) Color.White else TextSecondary
+                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
             )
         )
     }
@@ -314,7 +329,7 @@ private fun AmountInputSection(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Số tiền",
+                text = "Số tiền".tr,
                 style = MaterialTheme.typography.labelMedium.copy(
                     color = if (isExpense) Expense else Income
                 )
@@ -324,7 +339,7 @@ private fun AmountInputSection(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = if (amount.isNotEmpty()) formatVNDFull(amount.toLongOrNull() ?: 0)
+                    text = if (amount.isNotEmpty()) formatCurrencyFull(amount.toLongOrNull() ?: 0)
                     else "0 đ",
                     style = MaterialTheme.typography.displaySmall.copy(
                         color = if (isExpense) Expense else Income,
@@ -338,7 +353,7 @@ private fun AmountInputSection(
                 value = amount,
                 onValueChange = onAmountChange,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Nhập số tiền...", color = TextHint) },
+                placeholder = { Text("Nhập số tiền...".tr, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = KeyboardType.Number
                 ),
@@ -351,7 +366,7 @@ private fun AmountInputSection(
                     focusedContainerColor = Color.White.copy(alpha = 0.7f),
                     unfocusedContainerColor = Color.White.copy(alpha = 0.5f)
                 ),
-                suffix = { Text("đ", style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)) }
+                suffix = { Text("đ", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) }
             )
             if (error.isNotEmpty()) {
                 Text(text = error, style = MaterialTheme.typography.bodySmall, color = Expense)

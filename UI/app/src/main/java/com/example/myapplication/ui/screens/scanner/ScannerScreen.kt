@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/scanner/ScannerScreen.kt
@@ -54,8 +55,8 @@ fun ScannerScreen(
     )
 
     Scaffold(
-        topBar = { AppTopBar(title = "Quét hoá đơn", onBackClick = onBack) },
-        containerColor = Background
+        topBar = { AppTopBar(title = "Quét hoá đơn".tr, onBackClick = onBack) },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (scanState) {
@@ -135,21 +136,21 @@ private fun ScannerIdleView(
                         )
                 )
                 Text(
-                    text = "Đặt hoá đơn vào khung",
+                    text = "Đặt hoá đơn vào khung".tr,
                     style = MaterialTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.7f))
                 )
             }
         }
 
         // Tips card
-        AppCard(backgroundColor = PrimaryContainer) {
+        AppCard(backgroundColor = MaterialTheme.colorScheme.primaryContainer) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Default.Lightbulb, contentDescription = null, tint = Primary, modifier = Modifier.size(18.dp))
-                    Text("Mẹo quét hiệu quả:", style = MaterialTheme.typography.titleSmall.copy(color = Primary))
+                    Text("Mẹo quét hiệu quả:".tr, style = MaterialTheme.typography.titleSmall.copy(color = Primary))
                 }
                 listOf(
                     "Đặt hoá đơn phẳng và đủ sáng",
@@ -161,7 +162,7 @@ private fun ScannerIdleView(
                         verticalAlignment = Alignment.Top
                     ) {
                         Text("•", style = MaterialTheme.typography.bodyMedium.copy(color = Primary))
-                        Text(tip, style = MaterialTheme.typography.bodySmall.copy(color = TextPrimary))
+                        Text(tip, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface))
                     }
                 }
             }
@@ -175,7 +176,7 @@ private fun ScannerIdleView(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             PrimaryButton(
-                text = "📷 Chụp & quét",
+                text = "📷 Chụp & quét".tr,
                 onClick = onCameraClick,
                 modifier = Modifier.weight(1f)
             )
@@ -183,7 +184,7 @@ private fun ScannerIdleView(
                 modifier = Modifier
                     .size(54.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(SurfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable(onClick = onGalleryClick),
                 contentAlignment = Alignment.Center
             ) {
@@ -215,13 +216,13 @@ private fun ScanningView() {
                 strokeWidth = 6.dp
             )
             Text(
-                text = "Đang phân tích hoá đơn...",
+                text = "Đang phân tích hoá đơn...".tr,
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "AI đang đọc và xử lý dữ liệu từ ảnh của bạn",
-                style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary),
+                text = "AI đang đọc và xử lý dữ liệu từ ảnh của bạn".tr,
+                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                 textAlign = TextAlign.Center
             )
         }
@@ -253,8 +254,8 @@ private fun ScanResultView(
         ) {
             Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Income, modifier = Modifier.size(24.dp))
             Column {
-                Text("Quét thành công", style = MaterialTheme.typography.titleSmall.copy(color = Income, fontWeight = FontWeight.SemiBold))
-                Text("Quét hoá đơn thành công!", style = MaterialTheme.typography.bodySmall.copy(color = Income))
+                Text("Quét thành công".tr, style = MaterialTheme.typography.titleSmall.copy(color = Income, fontWeight = FontWeight.SemiBold))
+                Text("Quét hoá đơn thành công!".tr, style = MaterialTheme.typography.bodySmall.copy(color = Income))
             }
         }
 
@@ -262,15 +263,15 @@ private fun ScanResultView(
         AppCard {
             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 Text(
-                    text = "Thông tin giao dịch",
+                    text = "Thông tin giao dịch".tr,
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
-                ResultRow(label = "Danh mục", value = "${result.category.emoji} ${result.category.name}")
-                ResultRow(label = "Loại", value = "Chi tiêu")
-                ResultRow(label = "Tổng tiền", value = formatVNDFull(result.amount), valueColor = Expense)
-                ResultRow(label = "Ngày", value = result.date.ifEmpty { "—" })
-                ResultRow(label = "Ghi chú", value = result.note.ifEmpty { "—" })
+                ResultRow(label = "Danh mục".tr, value = "${result.category.emoji} ${result.category.name}")
+                ResultRow(label = "Loại".tr, value = "Chi tiêu")
+                ResultRow(label = "Tổng tiền".tr, value = formatCurrencyFull(result.amount), valueColor = Expense)
+                ResultRow(label = "Ngày".tr, value = result.date.ifEmpty { "—" })
+                ResultRow(label = "Ghi chú".tr, value = result.note.ifEmpty { "—" })
             }
         }
 
@@ -278,12 +279,12 @@ private fun ScanResultView(
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PrimaryButton(
-                text = "Lưu giao dịch",
+                text = "Lưu giao dịch".tr,
                 onClick = onSave,
                 modifier = Modifier.weight(1f)
             )
             OutlineButton(
-                text = "Quét lại",
+                text = "Quét lại".tr,
                 onClick = onRescan,
                 modifier = Modifier.weight(1f)
             )
@@ -292,7 +293,7 @@ private fun ScanResultView(
 }
 
 @Composable
-private fun ResultRow(label: String, value: String, valueColor: Color = TextPrimary) {
+private fun ResultRow(label: String, value: String, valueColor: Color = MaterialTheme.colorScheme.onSurface) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -300,13 +301,13 @@ private fun ResultRow(label: String, value: String, valueColor: Color = TextPrim
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary))
+        Text(text = label, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium.copy(color = valueColor, fontWeight = FontWeight.Medium)
         )
     }
-    Divider(color = BorderLight)
+    Divider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
@@ -321,14 +322,13 @@ private fun ScanErrorView(onRetry: () -> Unit) {
             modifier = Modifier.padding(40.dp)
         ) {
             Text("❌", fontSize = 56.sp, textAlign = TextAlign.Center)
-            Text("Không nhận diện được hoá đơn", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            Text(
-                "Vui lòng thử lại với ảnh rõ hơn hoặc nhập thủ công",
-                style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary),
+            Text("Không nhận diện được hoá đơn".tr, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text("Vui lòng thử lại với ảnh rõ hơn hoặc nhập thủ công".tr,
+                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(8.dp))
-            PrimaryButton(text = "Thử lại", onClick = onRetry)
+            PrimaryButton(text = "Thử lại".tr, onClick = onRetry)
         }
     }
 }

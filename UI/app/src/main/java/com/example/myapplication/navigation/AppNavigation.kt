@@ -1,6 +1,7 @@
 package com.example.myapplication.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
@@ -25,33 +26,14 @@ import com.example.myapplication.ui.screens.transaction.TransactionHistoryScreen
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/navigation/AppNavigation.kt
- *
- * Điều hướng toàn bộ ứng dụng bằng Jetpack Navigation Compose.
- *
- * ROUTES:
- * - login                       → LoginScreen
- * - register                    → RegisterScreen
- * - dashboard                   → DashboardScreen (main tab)
- * - report                      → ReportScreen (main tab)
- * - saving                      → SavingGoalScreen (main tab)
- * - settings                    → SettingsScreen (main tab)
- * - transaction/add             → AddEditTransactionScreen (add)
- * - transaction/edit/{id}       → AddEditTransactionScreen (edit)
- * - transaction/history         → TransactionHistoryScreen
- * - budget                      → BudgetScreen
- * - scanner                     → ScannerScreen
- * - chatbot                     → ChatbotScreen
- * - notifications               → NotificationScreen
  */
 
-// Screens that show bottom nav bar
 private val bottomNavRoutes = setOf("dashboard", "report", "saving", "settings")
 
 @Composable
 fun AppNavigation(navController: NavHostController) {
     val currentBackStack by navController.currentBackStackEntryAsState()
     val currentRoute = currentBackStack?.destination?.route
-
     val showBottomBar = currentRoute in bottomNavRoutes
 
     Scaffold(
@@ -66,18 +48,14 @@ fun AppNavigation(navController: NavHostController) {
                             restoreState = true
                         }
                     },
-                    onAddTransaction = {
-                        navController.navigate("transaction/add")
-                    }
+                    onAddTransaction = { navController.navigate("transaction/add") }
                 )
             }
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(if (showBottomBar) innerPadding else androidx.compose.foundation.layout.PaddingValues())) {
-            NavHost(
-                navController = navController,
-                startDestination = "login"
-            ) {
+        Box(modifier = Modifier.padding(if (showBottomBar) innerPadding else PaddingValues())) {
+            NavHost(navController = navController, startDestination = "login") {
+
                 // ── Auth ──────────────────────────────────────────────────────
                 composable("login") {
                     LoginScreen(
@@ -121,6 +99,8 @@ fun AppNavigation(navController: NavHostController) {
                     SavingGoalScreen(onBack = { navController.popBackStack() })
                 }
 
+                // Settings nhận onThemeChanged – không cần callback vì
+                // MainActivity đã observe DataStore trực tiếp → recompose tự động
                 composable("settings") {
                     SettingsScreen(
                         onBack = { navController.popBackStack() },
@@ -129,6 +109,7 @@ fun AppNavigation(navController: NavHostController) {
                                 popUpTo(0) { inclusive = true }
                             }
                         }
+                        // onThemeChanged không cần truyền vì MainActivity tự observe DataStore
                     )
                 }
 

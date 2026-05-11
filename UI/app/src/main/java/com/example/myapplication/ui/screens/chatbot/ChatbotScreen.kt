@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/chatbot/ChatbotScreen.kt
@@ -76,7 +77,7 @@ fun ChatbotScreen(onBack: () -> Unit = {}) {
         topBar = {
             ChatTopBar(onBack = onBack)
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -95,8 +96,8 @@ fun ChatbotScreen(onBack: () -> Unit = {}) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "Bạn có thể hỏi mình:",
-                                style = MaterialTheme.typography.labelMedium.copy(color = TextSecondary),
+                                text = "Bạn có thể hỏi mình:".tr,
+                                style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                                 modifier = Modifier.padding(start = 4.dp)
                             )
                             quickPrompts.chunked(2).forEach { row ->
@@ -228,26 +229,26 @@ private fun ChatTopBar(onBack: () -> Unit) {
                     Text("🤖", fontSize = 20.sp)
                 }
                 Column {
-                    Text("AI Hỗ trợ", style = MaterialTheme.typography.titleMedium)
+                    Text("AI Hỗ trợ".tr, style = MaterialTheme.typography.titleMedium)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Income))
-                        Text("Đang hoạt động", style = MaterialTheme.typography.labelSmall.copy(color = Income))
+                        Text("Đang hoạt động".tr, style = MaterialTheme.typography.labelSmall.copy(color = Income))
                     }
                 }
             }
         },
         navigationIcon = {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.Close, contentDescription = "Đóng", tint = TextPrimary)
+                Icon(Icons.Default.Close, contentDescription = "Đóng", tint = MaterialTheme.colorScheme.onSurface)
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Surface),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
         actions = {
             IconButton(onClick = {}) {
-                Icon(Icons.Default.MoreVert, contentDescription = null, tint = TextSecondary)
+                Icon(Icons.Default.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
@@ -307,8 +308,8 @@ private fun BotBubble(message: ChatMessage) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
-                    .background(Surface)
-                    .border(1.dp, BorderLight, RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Text(
@@ -336,7 +337,7 @@ private fun TransactionSuggestionCard(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = PrimaryContainer),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             border = BorderStroke(1.dp, Primary.copy(alpha = 0.3f))
         ) {
             Column(
@@ -344,7 +345,7 @@ private fun TransactionSuggestionCard(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Giao dịch được đề xuất",
+                    text = "Giao dịch được đề xuất".tr,
                     style = MaterialTheme.typography.titleSmall.copy(color = Primary)
                 )
                 Row(
@@ -367,7 +368,7 @@ private fun TransactionSuggestionCard(
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = "-${formatVNDFull(suggestion.amount)}",
+                        text = "-${formatCurrencyFull(suggestion.amount)}",
                         style = MaterialTheme.typography.titleSmall.copy(color = Expense, fontWeight = FontWeight.Bold)
                     )
                 }
@@ -381,7 +382,7 @@ private fun TransactionSuggestionCard(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.White)
                         Spacer(Modifier.width(4.dp))
-                        Text("Thêm giao dịch", style = MaterialTheme.typography.labelMedium.copy(color = Color.White))
+                        Text("Thêm giao dịch".tr, style = MaterialTheme.typography.labelMedium.copy(color = Color.White))
                     }
                 }
             }
@@ -409,13 +410,13 @@ private fun TypingIndicator() {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
-                .background(Surface)
-                .border(1.dp, BorderLight, RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 repeat(3) { i ->
-                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(TextSecondary))
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant))
                 }
             }
         }
@@ -430,7 +431,7 @@ private fun ChatInputBar(
 ) {
     Surface(
         shadowElevation = 8.dp,
-        color = Surface
+        color = MaterialTheme.colorScheme.surface
     ) {
         Row(
             modifier = Modifier
@@ -443,21 +444,21 @@ private fun ChatInputBar(
                 value = text,
                 onValueChange = onTextChange,
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("Nhập tin nhắn...", color = TextHint) },
+                placeholder = { Text("Nhập tin nhắn...".tr, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) },
                 maxLines = 4,
                 shape = RoundedCornerShape(20.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Primary,
-                    unfocusedBorderColor = BorderLight,
-                    focusedContainerColor = SurfaceVariant,
-                    unfocusedContainerColor = SurfaceVariant
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             )
             Box(
                 modifier = Modifier
                     .size(50.dp)
                     .clip(CircleShape)
-                    .background(if (text.isNotEmpty()) Primary else BorderLight)
+                    .background(if (text.isNotEmpty()) Primary else MaterialTheme.colorScheme.outlineVariant)
                     .clickable(enabled = text.isNotEmpty(), onClick = onSend),
                 contentAlignment = Alignment.Center
             ) {
@@ -481,15 +482,15 @@ private fun QuickPromptChip(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(Surface)
-            .border(1.dp, BorderLight, RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium.copy(color = TextPrimary),
+            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface),
             maxLines = 2
         )
     }

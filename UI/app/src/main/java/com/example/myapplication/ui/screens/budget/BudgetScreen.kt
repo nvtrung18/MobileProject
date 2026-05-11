@@ -21,8 +21,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.example.myapplication.ui.components.*
-import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/budget/BudgetScreen.kt
@@ -46,28 +46,29 @@ val mockBudgets = listOf(
 
 @Composable
 fun BudgetScreen(
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    viewModel: BudgetViewModel = viewModel()
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
     var editingBudget by remember { mutableStateOf<BudgetItem?>(null) }
-    var budgets by remember { mutableStateOf(mockBudgets) }
+    val budgets by viewModel.budgets.collectAsState()
 
     val totalBudget = budgets.sumOf { it.initialAmount }
     val totalSpent = budgets.sumOf { it.currentAmount }
 
     Scaffold(
         topBar = {
-            AppTopBar(title = "Ngân sách", onBackClick = onBack)
+            AppTopBar(title = "Ngân sách".tr, onBackClick = onBack)
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                text = { Text("Thêm danh mục mới", style = MaterialTheme.typography.labelLarge.copy(color = Color.White)) },
+                text = { Text("Thêm danh mục mới".tr, style = MaterialTheme.typography.labelLarge.copy(color = Color.White)) },
                 icon = { Icon(Icons.Default.Add, contentDescription = null, tint = Color.White) },
                 onClick = { showAddDialog = true },
                 containerColor = Primary
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -84,11 +85,11 @@ fun BudgetScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Tổng chi tiêu tháng này",
-                            style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary)
+                            text = "Tổng chi tiêu tháng này".tr,
+                            style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                         Text(
-                            text = formatVNDFull(totalSpent),
+                            text = formatCurrencyFull(totalSpent),
                             style = MaterialTheme.typography.displaySmall.copy(
                                 color = Expense,
                                 fontWeight = FontWeight.Bold
@@ -100,8 +101,8 @@ fun BudgetScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Đã chi: ${(totalSpent.toFloat() / totalBudget * 100).toInt()}%", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
-                            Text("Ngân sách: ${formatVND(totalBudget)}", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
+                            Text("Đã chi: ${(totalSpent.toFloat() / totalBudget * 100).toInt()}%", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                            Text("Ngân sách: ${formatCurrency(totalBudget)}", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                         }
                     }
                 }
@@ -112,8 +113,8 @@ fun BudgetScreen(
                 item {
                     EmptyState(
                         emoji = "💰",
-                        title = "Chưa có ngân sách",
-                        subtitle = "Nhấn 'Thêm danh mục mới' để bắt đầu"
+                        title = "Chưa có ngân sách".tr,
+                        subtitle = "Nhấn 'Thêm danh mục mới' để bắt đầu".tr
                     )
                 }
             } else {
@@ -134,12 +135,7 @@ fun BudgetScreen(
         AddBudgetDialog(
             onDismiss = { showAddDialog = false },
             onConfirm = { cat, amount ->
-                budgets = budgets + BudgetItem(
-                    id = (budgets.size + 1).toString(),
-                    category = cat,
-                    initialAmount = amount,
-                    currentAmount = 0
-                )
+                viewModel.addBudget(cat.id, amount)
                 showAddDialog = false
             }
         )
@@ -151,11 +147,11 @@ fun BudgetScreen(
             budget = budget,
             onDismiss = { editingBudget = null },
             onSave = { newAmount ->
-                budgets = budgets.map { if (it.id == budget.id) it.copy(initialAmount = newAmount) else it }
+                viewModel.updateBudget(budget.id, budget.category.id, newAmount)
                 editingBudget = null
             },
             onDelete = {
-                budgets = budgets.filter { it.id != budget.id }
+                viewModel.deleteBudget(budget.id, budget.category.id, budget.initialAmount)
                 editingBudget = null
             }
         )
@@ -190,11 +186,11 @@ private fun BudgetCard(budget: BudgetItem, onClick: () -> Unit) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = formatVND(budget.currentAmount),
+                    text = formatCurrency(budget.currentAmount),
                     style = MaterialTheme.typography.titleSmall.copy(color = Expense, fontWeight = FontWeight.SemiBold)
                 )
                 Text(
-                    text = "/ ${formatVND(budget.initialAmount)}",
+                    text = "/ ${formatCurrency(budget.initialAmount)}",
                     style = MaterialTheme.typography.labelSmall
                 )
             }
@@ -220,20 +216,20 @@ private fun AddBudgetDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Surface),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(16.dp)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("Thêm ngân sách", style = MaterialTheme.typography.headlineSmall)
+                Text("Thêm ngân sách".tr, style = MaterialTheme.typography.headlineSmall)
 
                 // Budget name
                 AppTextField(
                     value = budgetName,
                     onValueChange = { budgetName = it },
-                    placeholder = "Tên ngân sách",
+                    placeholder = "Tên ngân sách".tr,
                     leadingIcon = Icons.Default.Label
                 )
 
@@ -241,13 +237,13 @@ private fun AddBudgetDialog(
                 AppTextField(
                     value = amount,
                     onValueChange = { amount = it.filter { c -> c.isDigit() } },
-                    placeholder = "Số tiền (VND)",
+                    placeholder = "Số tiền (VND)".tr,
                     leadingIcon = Icons.Default.AttachMoney,
                     keyboardType = KeyboardType.Number
                 )
 
                 // Category emoji picker
-                Text("Chọn biểu tượng", style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary))
+                Text("Chọn biểu tượng".tr, style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(5),
                     modifier = Modifier.height(100.dp),
@@ -272,9 +268,9 @@ private fun AddBudgetDialog(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlineButton(text = "Huỷ", onClick = onDismiss, modifier = Modifier.weight(1f))
+                    OutlineButton(text = "Huỷ".tr, onClick = onDismiss, modifier = Modifier.weight(1f))
                     PrimaryButton(
-                        text = "Tạo ngân sách",
+                        text = "Tạo ngân sách".tr,
                         onClick = {
                             val amt = amount.toLongOrNull() ?: 0L
                             if (amt > 0) onConfirm(selectedCategory, amt)
@@ -299,14 +295,14 @@ private fun EditBudgetDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Surface),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(16.dp)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("Chỉnh sửa ngân sách", style = MaterialTheme.typography.headlineSmall)
+                Text("Chỉnh sửa ngân sách".tr, style = MaterialTheme.typography.headlineSmall)
 
                 // Current status
                 Row(
@@ -322,33 +318,33 @@ private fun EditBudgetDialog(
                     Column {
                         Text(budget.category.name, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "${formatVND(budget.currentAmount)} / ${formatVND(budget.initialAmount)}",
+                            "${formatCurrency(budget.currentAmount)} / ${formatCurrency(budget.initialAmount)}",
                             style = MaterialTheme.typography.bodySmall
                         )
                         val progress = budget.currentAmount.toFloat() / budget.initialAmount
                         Text(
                             "${(progress * 100).toInt()}% đã dùng",
-                            style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary)
+                            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
                 }
 
-                Text("Cập nhật tổng ngân sách (VND)", style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary))
+                Text("Cập nhật tổng ngân sách (VND)".tr, style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
 
                 AppTextField(
                     value = amount,
                     onValueChange = { amount = it.filter { c -> c.isDigit() } },
-                    placeholder = "Tổng ngân sách (đ)",
+                    placeholder = "Tổng ngân sách (đ)".tr,
                     keyboardType = KeyboardType.Number
                 )
 
                 PrimaryButton(
-                    text = "Lưu thay đổi",
+                    text = "Lưu thay đổi".tr,
                     onClick = { onSave(amount.toLongOrNull() ?: budget.initialAmount) }
                 )
 
                 OutlineButton(
-                    text = "🗑 Xoá ngân sách",
+                    text = "🗑 Xoá ngân sách".tr,
                     onClick = onDelete,
                     color = Expense
                 )

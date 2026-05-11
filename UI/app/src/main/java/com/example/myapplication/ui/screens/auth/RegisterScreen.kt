@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/auth/RegisterScreen.kt
@@ -114,7 +115,7 @@ fun RegisterScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = Surface),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
             ) {
                 Column(
@@ -129,7 +130,7 @@ fun RegisterScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Đăng ký",
+                                text = "Đăng ký".tr,
                                 style = MaterialTheme.typography.headlineMedium
                             )
                             Text(
@@ -138,7 +139,7 @@ fun RegisterScreen(
                                     2 -> "Thông tin liên hệ"
                                     else -> "Bảo mật tài khoản"
                                 },
-                                style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
                         // Step indicators
@@ -185,12 +186,12 @@ fun RegisterScreen(
                     // Action button
                     if (currentStep < 3) {
                         PrimaryButton(
-                            text = "Tiếp tục",
+                            text = "Tiếp tục".tr,
                             onClick = { currentStep++ }
                         )
                     } else {
                         PrimaryButton(
-                            text = "Đăng ký",
+                            text = "Đăng ký".tr,
                             onClick = {
                                 isLoading = true
                                 // gọi API /api/User/Create
@@ -206,12 +207,12 @@ fun RegisterScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Đã có tài khoản? ",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                            text = "Đã có tài khoản? ".tr,
+                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                         TextButton(onClick = onNavigateToLogin, contentPadding = PaddingValues(0.dp)) {
                             Text(
-                                text = "Đăng nhập",
+                                text = "Đăng nhập".tr,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = Primary
                             )
@@ -240,7 +241,7 @@ private fun StepIndicator(currentStep: Int, totalSteps: Int) {
                         when {
                             step < currentStep -> Income
                             step == currentStep -> Primary
-                            else -> BorderLight
+                            else -> MaterialTheme.colorScheme.outlineVariant
                         }
                     ),
                 contentAlignment = Alignment.Center
@@ -256,7 +257,7 @@ private fun StepIndicator(currentStep: Int, totalSteps: Int) {
                     Text(
                         text = "$step",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = if (step == currentStep) Color.White else TextSecondary
+                            color = if (step == currentStep) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
                 }
@@ -277,28 +278,28 @@ private fun Step1Content(
             AppTextField(
                 value = firstName,
                 onValueChange = onFirstNameChange,
-                placeholder = "Tên",
+                placeholder = "Tên".tr,
                 leadingIcon = Icons.Default.Person,
                 modifier = Modifier.weight(1f)
             )
             AppTextField(
                 value = lastName,
                 onValueChange = onLastNameChange,
-                placeholder = "Họ",
+                placeholder = "Họ".tr,
                 modifier = Modifier.weight(1f)
             )
         }
         AppTextField(
             value = birthday,
             onValueChange = onBirthdayChange,
-            placeholder = "Ngày sinh (VD: 01/01/2000)",
+            placeholder = "Ngày sinh (VD: 01/01/2000)".tr,
             leadingIcon = Icons.Default.CalendarMonth,
             keyboardType = KeyboardType.Number
         )
         AppTextField(
             value = occupation,
             onValueChange = onOccupationChange,
-            placeholder = "Nghề nghiệp",
+            placeholder = "Nghề nghiệp".tr,
             leadingIcon = Icons.Default.Work,
             imeAction = ImeAction.Done
         )
@@ -314,14 +315,14 @@ private fun Step2Content(
         AppTextField(
             value = email,
             onValueChange = onEmailChange,
-            placeholder = "Email",
+            placeholder = "Email".tr,
             leadingIcon = Icons.Default.Email,
             keyboardType = KeyboardType.Email
         )
         AppTextField(
             value = phone,
             onValueChange = { if (it.length <= 10) onPhoneChange(it) },
-            placeholder = "Số điện thoại (10 số, bắt đầu bằng 0)",
+            placeholder = "Số điện thoại (10 số, bắt đầu bằng 0)".tr,
             leadingIcon = Icons.Default.Phone,
             keyboardType = KeyboardType.Phone,
             imeAction = ImeAction.Done
@@ -339,14 +340,14 @@ private fun Step3Content(
         AppTextField(
             value = password,
             onValueChange = onPasswordChange,
-            placeholder = "Mật khẩu",
+            placeholder = "Mật khẩu".tr,
             leadingIcon = Icons.Default.Lock,
             isPassword = true
         )
         AppTextField(
             value = confirmPassword,
             onValueChange = onConfirmPasswordChange,
-            placeholder = "Nhập lại mật khẩu",
+            placeholder = "Nhập lại mật khẩu".tr,
             leadingIcon = Icons.Default.Lock,
             isPassword = true,
             imeAction = ImeAction.Done,
@@ -355,10 +356,10 @@ private fun Step3Content(
         )
         // Password requirements
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            PasswordRule(text = "Ít nhất 8 ký tự", met = password.length >= 8)
-            PasswordRule(text = "Có ít nhất 1 chữ hoa", met = password.any { it.isUpperCase() })
-            PasswordRule(text = "Có ít nhất 1 ký tự đặc biệt", met = password.any { !it.isLetterOrDigit() })
-            PasswordRule(text = "Có ít nhất 1 chữ số", met = password.any { it.isDigit() })
+            PasswordRule(text = "Ít nhất 8 ký tự".tr, met = password.length >= 8)
+            PasswordRule(text = "Có ít nhất 1 chữ hoa".tr, met = password.any { it.isUpperCase() })
+            PasswordRule(text = "Có ít nhất 1 ký tự đặc biệt".tr, met = password.any { !it.isLetterOrDigit() })
+            PasswordRule(text = "Có ít nhất 1 chữ số".tr, met = password.any { it.isDigit() })
         }
     }
 }
@@ -372,13 +373,13 @@ private fun PasswordRule(text: String, met: Boolean) {
         Icon(
             imageVector = if (met) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
             contentDescription = null,
-            tint = if (met) Income else TextHint,
+            tint = if (met) Income else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
             modifier = Modifier.size(14.dp)
         )
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
-            color = if (met) Income else TextSecondary
+            color = if (met) Income else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

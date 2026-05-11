@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/notification/NotificationScreen.kt
@@ -51,27 +52,27 @@ fun NotificationScreen(onBack: () -> Unit = {}) {
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Thông báo",
+                title = "Thông báo".tr,
                 onBackClick = onBack,
                 actions = {
                     if (unreadCount > 0) {
                         TextButton(onClick = {
                             notifications = notifications.map { it.copy(isRead = true) }
                         }) {
-                            Text("Đọc tất cả", color = Primary, style = MaterialTheme.typography.labelLarge)
+                            Text("Đọc tất cả".tr, color = Primary, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         if (notifications.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 EmptyState(
                     emoji = "🔔",
-                    title = "Không có thông báo",
-                    subtitle = "Bạn đã đọc tất cả thông báo"
+                    title = "Không có thông báo".tr,
+                    subtitle = "Bạn đã đọc tất cả thông báo".tr
                 )
             }
         } else {
@@ -88,7 +89,7 @@ fun NotificationScreen(onBack: () -> Unit = {}) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Chưa đọc", style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary))
+                            Text("Chưa đọc".tr, style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
@@ -121,9 +122,8 @@ fun NotificationScreen(onBack: () -> Unit = {}) {
                 val read = notifications.filter { it.isRead }
                 if (read.isNotEmpty()) {
                     item {
-                        Text(
-                            "Đã đọc",
-                            style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary),
+                        Text("Đã đọc".tr,
+                            style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                             modifier = Modifier.padding(top = 8.dp)
                         )
                     }
@@ -180,7 +180,7 @@ private fun NotificationCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (!notification.isRead) PrimaryContainer else Surface)
+                .background(if (!notification.isRead) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
                 .clickable(onClick = onClick)
                 .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -196,7 +196,7 @@ private fun NotificationCard(
                             "transaction" -> Primary.copy(alpha = 0.1f)
                             "budget" -> Warning.copy(alpha = 0.15f)
                             "saving" -> Income.copy(alpha = 0.1f)
-                            else -> SurfaceVariant
+                            else -> MaterialTheme.colorScheme.surfaceVariant
                         }
                     ),
                 contentAlignment = Alignment.Center
@@ -234,7 +234,7 @@ private fun NotificationCard(
                 )
                 Text(
                     text = notification.time,
-                    style = MaterialTheme.typography.labelSmall.copy(color = TextHint)
+                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                 )
             }
         }

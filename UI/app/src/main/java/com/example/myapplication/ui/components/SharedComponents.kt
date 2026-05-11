@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
 
 // ─── PRIMARY BUTTON ───────────────────────────────────────────────────────────
 @Composable
@@ -124,7 +125,7 @@ fun AppTextField(
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextHint
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
             },
             leadingIcon = if (leadingIcon != null) {
@@ -132,7 +133,7 @@ fun AppTextField(
                     Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
-                        tint = if (value.isNotEmpty()) Primary else TextSecondary,
+                        tint = if (value.isNotEmpty()) Primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -144,7 +145,7 @@ fun AppTextField(
                             imageVector = if (passwordVisible) Icons.Filled.VisibilityOff
                             else Icons.Filled.Visibility,
                             contentDescription = if (passwordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
-                            tint = TextSecondary
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -160,10 +161,10 @@ fun AppTextField(
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Primary,
-                unfocusedBorderColor = BorderLight,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 errorBorderColor = Expense,
-                focusedContainerColor = Surface,
-                unfocusedContainerColor = SurfaceVariant,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                 cursorColor = Primary
             )
         )
@@ -183,7 +184,7 @@ fun AppTextField(
 fun AppCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    backgroundColor: Color = Surface,
+    backgroundColor: Color = MaterialTheme.colorScheme.surface,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val cardModifier = if (onClick != null) {
@@ -248,7 +249,7 @@ fun AmountText(
         else -> "+"
     }
     Text(
-        text = "$sign${formatVNDFull(amount)}",
+        text = "$sign${formatCurrencyFull(amount)}",
         style = style.copy(
             color = color,
             fontWeight = FontWeight.SemiBold
@@ -307,15 +308,15 @@ fun AppTopBar(
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
                         contentDescription = "Quay lại",
-                        tint = TextPrimary
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
         } else ({}),
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Background,
-            titleContentColor = TextPrimary
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = MaterialTheme.colorScheme.onSurface
         )
     )
 }
@@ -331,25 +332,25 @@ data class BottomNavItem(
 val bottomNavItems = listOf(
     BottomNavItem(
         route = "dashboard",
-        label = "Trang chủ",
+        label = "Trang chủ".tr,
         selectedIcon = Icons.Filled.Home,
         unselectedIcon = Icons.Outlined.Home
     ),
     BottomNavItem(
         route = "report",
-        label = "Báo cáo",
+        label = "Báo cáo".tr,
         selectedIcon = Icons.Filled.BarChart,
         unselectedIcon = Icons.Outlined.BarChart
     ),
     BottomNavItem(
         route = "saving",
-        label = "Tiết kiệm",
+        label = "Tiết kiệm".tr,
         selectedIcon = Icons.Filled.Savings,
         unselectedIcon = Icons.Outlined.Savings
     ),
     BottomNavItem(
         route = "settings",
-        label = "Cài đặt",
+        label = "Cài đặt".tr,
         selectedIcon = Icons.Filled.Settings,
         unselectedIcon = Icons.Outlined.Settings
     )
@@ -365,7 +366,7 @@ fun AppBottomNavBar(
         modifier = Modifier.fillMaxWidth()
     ) {
         NavigationBar(
-            containerColor = Surface,
+            containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 8.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -398,9 +399,9 @@ fun AppBottomNavBar(
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = Primary,
                         selectedTextColor = Primary,
-                        unselectedIconColor = TextSecondary,
-                        unselectedTextColor = TextSecondary,
-                        indicatorColor = PrimaryContainer
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
                     )
                 )
             }
@@ -445,7 +446,7 @@ fun BudgetProgressBar(
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp)),
             color = if (isOverBudget) Warning else color,
-            trackColor = BorderLight
+            trackColor = MaterialTheme.colorScheme.outlineVariant
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -454,12 +455,12 @@ fun BudgetProgressBar(
             Text(
                 text = "${(progress * 100).toInt()}% đã dùng",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (isOverBudget) Warning else TextSecondary
+                color = if (isOverBudget) Warning else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "${formatVND(current)} / ${formatVND(total)}",
+                text = "${formatCurrency(current)} / ${formatCurrency(total)}",
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -487,7 +488,7 @@ fun EmptyState(
         )
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary),
+            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
             textAlign = TextAlign.Center
         )
     }
@@ -504,12 +505,12 @@ fun LoadingOverlay(isVisible: Boolean) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(TextPrimary.copy(alpha = 0.4f)),
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)),
             contentAlignment = Alignment.Center
         ) {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Surface)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
                     modifier = Modifier.padding(32.dp),
@@ -518,7 +519,7 @@ fun LoadingOverlay(isVisible: Boolean) {
                 ) {
                     CircularProgressIndicator(color = Primary)
                     Text(
-                        text = "Đang xử lý...",
+                        text = "Đang xử lý...".tr,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }

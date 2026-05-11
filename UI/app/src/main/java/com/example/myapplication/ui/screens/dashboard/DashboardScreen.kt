@@ -24,6 +24,8 @@ import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.myapplication.data.local.entity.TransactionEntity
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/dashboard/DashboardScreen.kt
@@ -58,17 +60,24 @@ fun DashboardScreen(
     onNavigateToScanner: () -> Unit = {},
     onNavigateToChatbot: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
-    onTransactionClick: (String) -> Unit = {}
+    onTransactionClick: (String) -> Unit = {},
+    viewModel: DashboardViewModel = viewModel()
 ) {
+    val transactions by viewModel.allTransactions.collectAsState()
+    val categories by viewModel.allCategories.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+
     val userName = "Lê Hoàng Linh"
-    val balance = 12_500_000L
-    val totalIncome = 5_000_000L
-    val totalExpense = 2_670_000L
+    
+    // Tính toán số dư và thu chi từ dữ liệu thật
+    val totalIncome = transactions.filter { !it.isExpense }.sumOf { it.amount }
+    val totalExpense = transactions.filter { it.isExpense }.sumOf { it.amount }
+    val balance = totalIncome - totalExpense // Giả sử bắt đầu từ 0 hoặc cộng thêm số dư gốc
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Background)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         // ── Header ────────────────────────────────────────────────────────────
         DashboardHeader(
@@ -98,26 +107,49 @@ fun DashboardScreen(
             // Recent transactions
             item {
                 SectionHeader(
-                    title = "Giao dịch gần đây",
-                    actionText = "Xem tất cả",
+                    title = "Giao dịch gần đây".tr,
+                    actionText = "Xem tất cả".tr,
                     onActionClick = onNavigateToTransactions
                 )
             }
 
-            if (mockTransactions.isEmpty()) {
+            if (transactions.isEmpty()) {
                 item {
                     EmptyState(
                         emoji = "💸",
-                        title = "Chưa có giao dịch",
-                        subtitle = "Nhấn + để thêm giao dịch đầu tiên"
+                        title = "Chưa có giao dịch".tr,
+                        subtitle = "Nhấn + để thêm giao dịch đầu tiên".tr
                     )
                 }
             } else {
-                items(mockTransactions.take(5)) { tx ->
+                items(transactions.take(5)) { tx ->
+                    val category = categories.find { it.id == tx.categoryId }
+                    val item = TransactionItem(
+                        id = tx.id,
+                        category = CategoryInfo(
+                            id = category?.id ?: "1",
+                            name = category?.name ?: "Khác",
+                            emoji = category?.emoji ?: "📌",
+                            color = category?.let { Color(it.colorValue) } ?: CatOther,
+                            isExpense = category?.isExpense ?: true
+                        ),
+                        amount = tx.amount,
+                        note = tx.note,
+                        date = "Hôm nay", // TODO: Format date properly
+                        isExpense = tx.isExpense
+                    )
                     TransactionRow(
-                        transaction = tx,
+                        transaction = item,
                         onClick = { onTransactionClick(tx.id) }
                     )
+                }
+            }
+
+            if (isLoading) {
+                item {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    }
                 }
             }
 
@@ -173,7 +205,7 @@ private fun DashboardHeader(
                     }
                     Column {
                         Text(
-                            text = "Xin chào 👋",
+                            text = "Xin chào 👋".tr,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = Color.White.copy(alpha = 0.8f)
                             )
@@ -217,14 +249,14 @@ private fun DashboardHeader(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Số dư hiện tại",
+                    text = "Số dư hiện tại".tr,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = Color.White.copy(alpha = 0.8f)
                     )
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = formatVNDFull(balance),
+                    text = formatCurrencyFull(balance),
                     style = MaterialTheme.typography.displayMedium.copy(
                         color = Color.White,
                         fontWeight = FontWeight.Bold
@@ -242,7 +274,7 @@ private fun DashboardHeader(
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 SummaryItem(
-                    label = "Thu nhập",
+                    label = "Thu nhập".tr,
                     amount = totalIncome,
                     icon = Icons.Default.ArrowUpward,
                     color = Income
@@ -254,7 +286,7 @@ private fun DashboardHeader(
                     color = Color.White.copy(alpha = 0.3f)
                 )
                 SummaryItem(
-                    label = "Chi tiêu",
+                    label = "Chi tiêu".tr,
                     amount = totalExpense,
                     icon = Icons.Default.ArrowDownward,
                     color = Color(0xFFFFB3A0)
@@ -283,7 +315,7 @@ private fun SummaryItem(
             Text(text = label, style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.8f)))
         }
         Text(
-            text = formatVND(amount),
+            text = formatCurrency(amount),
             style = MaterialTheme.typography.titleMedium.copy(
                 color = Color.White,
                 fontWeight = FontWeight.Bold
@@ -304,21 +336,21 @@ private fun QuickActionsRow(
     ) {
         QuickActionCard(
             emoji = "📷",
-            label = "Quét hoá đơn",
+            label = "Quét hoá đơn".tr,
             color = CatTransport,
             modifier = Modifier.weight(1f),
             onClick = onScanClick
         )
         QuickActionCard(
             emoji = "🤖",
-            label = "AI hỗ trợ",
+            label = "AI hỗ trợ".tr,
             color = Primary,
             modifier = Modifier.weight(1f),
             onClick = onChatbotClick
         )
         QuickActionCard(
             emoji = "💰",
-            label = "Ngân sách",
+            label = "Ngân sách".tr,
             color = Income,
             modifier = Modifier.weight(1f),
             onClick = onBudgetClick
@@ -373,11 +405,11 @@ private fun BudgetOverviewCard(onViewAll: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Ngân sách tháng này",
+                text = "Ngân sách tháng này".tr,
                 style = MaterialTheme.typography.titleMedium
             )
             TextButton(onClick = onViewAll, contentPadding = PaddingValues(0.dp)) {
-                Text("Chi tiết", color = Primary, style = MaterialTheme.typography.labelMedium)
+                Text("Chi tiết".tr, color = Primary, style = MaterialTheme.typography.labelMedium)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -410,7 +442,7 @@ fun TransactionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Surface)
+            .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -432,7 +464,7 @@ fun TransactionRow(
             Column {
                 Text(
                     text = transaction.category.name,
-                    style = MaterialTheme.typography.titleSmall.copy(color = TextPrimary, fontWeight = FontWeight.Medium)
+                    style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
                 )
                 Text(
                     text = transaction.note.ifEmpty { "—" },

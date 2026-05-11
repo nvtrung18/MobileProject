@@ -20,8 +20,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.example.myapplication.ui.components.*
-import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/saving/SavingGoalScreen.kt
@@ -46,22 +46,25 @@ val mockSavingGoals = listOf(
 )
 
 @Composable
-fun SavingGoalScreen(onBack: () -> Unit = {}) {
-    var goals by remember { mutableStateOf(mockSavingGoals) }
+fun SavingGoalScreen(
+    onBack: () -> Unit = {},
+    viewModel: SavingGoalViewModel = viewModel()
+) {
+    val goals by viewModel.goals.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
     var selectedGoal by remember { mutableStateOf<SavingGoalItem?>(null) }
 
     Scaffold(
-        topBar = { AppTopBar(title = "Mục tiêu tiết kiệm", onBackClick = onBack) },
+        topBar = { AppTopBar(title = "Mục tiêu tiết kiệm".tr, onBackClick = onBack) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                text = { Text("Tạo mục tiêu", style = MaterialTheme.typography.labelLarge.copy(color = Color.White)) },
+                text = { Text("Tạo mục tiêu".tr, style = MaterialTheme.typography.labelLarge.copy(color = Color.White)) },
                 icon = { Icon(Icons.Default.Add, contentDescription = null, tint = Color.White) },
                 onClick = { showAddDialog = true },
                 containerColor = Primary
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -72,8 +75,8 @@ fun SavingGoalScreen(onBack: () -> Unit = {}) {
                 item {
                     EmptyState(
                         emoji = "🎯",
-                        title = "Chưa có mục tiêu",
-                        subtitle = "Tạo mục tiêu tiết kiệm đầu tiên của bạn"
+                        title = "Chưa có mục tiêu".tr,
+                        subtitle = "Tạo mục tiêu tiết kiệm đầu tiên của bạn".tr
                     )
                 }
             } else {
@@ -92,14 +95,7 @@ fun SavingGoalScreen(onBack: () -> Unit = {}) {
         AddSavingGoalDialog(
             onDismiss = { showAddDialog = false },
             onConfirm = { title, emoji, target, deadline ->
-                goals = goals + SavingGoalItem(
-                    id = (goals.size + 1).toString(),
-                    title = title,
-                    emoji = emoji,
-                    targetAmount = target,
-                    currentAmount = 0,
-                    deadline = deadline
-                )
+                viewModel.addGoal(title, emoji, target, deadline)
                 showAddDialog = false
             }
         )
@@ -110,17 +106,11 @@ fun SavingGoalScreen(onBack: () -> Unit = {}) {
             goal = goal,
             onDismiss = { selectedGoal = null },
             onUpdate = { goalId, delta, isAdd ->
-                goals = goals.map {
-                    if (it.id == goalId) {
-                        val newAmount = if (isAdd) it.currentAmount + delta
-                        else (it.currentAmount - delta).coerceAtLeast(0)
-                        it.copy(currentAmount = newAmount)
-                    } else it
-                }
+                viewModel.updateAmount(goalId, delta, isAdd)
                 selectedGoal = null
             },
             onDelete = { goalId ->
-                goals = goals.filter { it.id != goalId }
+                viewModel.deleteGoal(goalId)
                 selectedGoal = null
             }
         )
@@ -158,7 +148,7 @@ private fun SavingGoalCard(goal: SavingGoalItem, onClick: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(12.dp), tint = TextSecondary)
+                            Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 text = goal.deadline,
                                 style = MaterialTheme.typography.labelSmall
@@ -175,7 +165,7 @@ private fun SavingGoalCard(goal: SavingGoalItem, onClick: () -> Unit) {
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "✅ Hoàn thành",
+                        text = "✅ Hoàn thành".tr,
                         style = MaterialTheme.typography.labelSmall.copy(color = Income, fontWeight = FontWeight.SemiBold)
                     )
                 }
@@ -191,14 +181,14 @@ private fun SavingGoalCard(goal: SavingGoalItem, onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = formatVNDFull(goal.currentAmount),
+                    text = formatCurrencyFull(goal.currentAmount),
                     style = MaterialTheme.typography.titleSmall.copy(
                         color = if (isCompleted) Income else Primary,
                         fontWeight = FontWeight.Bold
                     )
                 )
                 Text(
-                    text = "/ ${formatVNDFull(goal.targetAmount)}",
+                    text = "/ ${formatCurrencyFull(goal.targetAmount)}",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -206,12 +196,12 @@ private fun SavingGoalCard(goal: SavingGoalItem, onClick: () -> Unit) {
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
                 color = if (isCompleted) Income else Primary,
-                trackColor = BorderLight
+                trackColor = MaterialTheme.colorScheme.outlineVariant
             )
             Text(
                 text = "${(progress * 100).toInt()}% hoàn thành",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    color = if (isCompleted) Income else TextSecondary
+                    color = if (isCompleted) Income else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
         }
@@ -231,17 +221,17 @@ private fun AddSavingGoalDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Surface),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(16.dp)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("Thêm mục tiêu tiết kiệm", style = MaterialTheme.typography.headlineSmall)
+                Text("Thêm mục tiêu tiết kiệm".tr, style = MaterialTheme.typography.headlineSmall)
 
                 // Presets
-                Text("Mục tiêu phổ biến", style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary))
+                Text("Mục tiêu phổ biến".tr, style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
                     modifier = Modifier.height(100.dp),
@@ -254,7 +244,7 @@ private fun AddSavingGoalDialog(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
                                     if (selectedEmoji == preset.emoji) Primary
-                                    else SurfaceVariant
+                                    else MaterialTheme.colorScheme.surfaceVariant
                                 )
                                 .clickable {
                                     selectedEmoji = preset.emoji
@@ -268,7 +258,7 @@ private fun AddSavingGoalDialog(
                             Text(
                                 text = preset.name,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    color = if (selectedEmoji == preset.emoji) Color.White else TextPrimary
+                                    color = if (selectedEmoji == preset.emoji) Color.White else MaterialTheme.colorScheme.onSurface
                                 ),
                                 maxLines = 1
                             )
@@ -279,14 +269,14 @@ private fun AddSavingGoalDialog(
                 AppTextField(
                     value = title,
                     onValueChange = { title = it },
-                    placeholder = "Nhập mục tiêu của bạn...",
+                    placeholder = "Nhập mục tiêu của bạn...".tr,
                     leadingIcon = Icons.Default.Flag
                 )
 
                 AppTextField(
                     value = targetAmount,
                     onValueChange = { targetAmount = it.filter { c -> c.isDigit() } },
-                    placeholder = "Số tiền mục tiêu",
+                    placeholder = "Số tiền mục tiêu".tr,
                     leadingIcon = Icons.Default.AttachMoney,
                     keyboardType = KeyboardType.Number
                 )
@@ -294,14 +284,14 @@ private fun AddSavingGoalDialog(
                 AppTextField(
                     value = deadline,
                     onValueChange = { deadline = it },
-                    placeholder = "Chọn ngày hoàn thành (dd/MM/yyyy, tuỳ chọn)",
+                    placeholder = "Chọn ngày hoàn thành (dd/MM/yyyy, tuỳ chọn)".tr,
                     leadingIcon = Icons.Default.CalendarMonth
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlineButton(text = "Huỷ", onClick = onDismiss, modifier = Modifier.weight(1f))
+                    OutlineButton(text = "Huỷ".tr, onClick = onDismiss, modifier = Modifier.weight(1f))
                     PrimaryButton(
-                        text = "Tạo mục tiêu",
+                        text = "Tạo mục tiêu".tr,
                         onClick = {
                             val amt = targetAmount.toLongOrNull() ?: 0L
                             if (title.isNotEmpty() && amt > 0) {
@@ -330,7 +320,7 @@ private fun EditSavingGoalDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Surface),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(16.dp)
         ) {
             Column(
@@ -343,8 +333,8 @@ private fun EditSavingGoalDialog(
                     Column {
                         Text(text = goal.title, style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            text = "${formatVNDFull(goal.currentAmount)} / ${formatVNDFull(goal.targetAmount)}",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                            text = "${formatCurrencyFull(goal.currentAmount)} / ${formatCurrencyFull(goal.targetAmount)}",
+                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
                 }
@@ -354,33 +344,33 @@ private fun EditSavingGoalDialog(
                     progress = { goal.currentAmount.toFloat() / goal.targetAmount },
                     modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
                     color = Primary,
-                    trackColor = BorderLight
+                    trackColor = MaterialTheme.colorScheme.outlineVariant
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("$progress% hoàn thành", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
-                    Text("Còn lại: ${formatVND(remaining)}", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
+                    Text("$progress% hoàn thành", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text("Còn lại: ${formatCurrency(remaining)}", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     if (goal.deadline != null)
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(12.dp), tint = TextSecondary)
-                            Text("${goal.deadline} (0 ngày)", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
+                            Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${goal.deadline} (0 ngày)", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                         }
                 }
 
                 // Amount input
-                Text("Cập nhật số tiền", style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary))
+                Text("Cập nhật số tiền".tr, style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 AppTextField(
                     value = inputAmount,
                     onValueChange = { inputAmount = it.filter { c -> c.isDigit() } },
-                    placeholder = "Số tiền",
+                    placeholder = "Số tiền".tr,
                     leadingIcon = Icons.Default.AttachMoney,
                     keyboardType = KeyboardType.Number
                 )
                 Text(
-                    text = "Số dư hiện tại: ${formatVNDFull(goal.currentAmount)}",
-                    style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary)
+                    text = "Số dư hiện tại: ${formatCurrencyFull(goal.currentAmount)}",
+                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
 
                 // Add/Withdraw buttons
@@ -396,7 +386,7 @@ private fun EditSavingGoalDialog(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color.White)
                         Spacer(Modifier.width(4.dp))
-                        Text("Thêm tiền", style = MaterialTheme.typography.labelLarge.copy(color = Color.White))
+                        Text("Thêm tiền".tr, style = MaterialTheme.typography.labelLarge.copy(color = Color.White))
                     }
                     Button(
                         onClick = {
@@ -409,12 +399,12 @@ private fun EditSavingGoalDialog(
                     ) {
                         Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(18.dp), tint = Expense)
                         Spacer(Modifier.width(4.dp))
-                        Text("Rút ra", style = MaterialTheme.typography.labelLarge.copy(color = Expense))
+                        Text("Rút ra".tr, style = MaterialTheme.typography.labelLarge.copy(color = Expense))
                     }
                 }
 
                 OutlineButton(
-                    text = "🗑 Xóa mục tiêu",
+                    text = "🗑 Xóa mục tiêu".tr,
                     onClick = { onDelete(goal.id) },
                     color = Expense
                 )

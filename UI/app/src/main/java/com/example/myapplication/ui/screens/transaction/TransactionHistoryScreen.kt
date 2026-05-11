@@ -15,11 +15,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.myapplication.ui.components.*
-import com.example.myapplication.ui.screens.dashboard.TransactionItem
-import com.example.myapplication.ui.screens.dashboard.TransactionRow
-import com.example.myapplication.ui.screens.dashboard.mockTransactions
 import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.myapplication.data.local.entity.TransactionEntity
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/transaction/TransactionHistoryScreen.kt
@@ -31,14 +30,36 @@ import com.example.myapplication.ui.theme.*
 @Composable
 fun TransactionHistoryScreen(
     onBack: () -> Unit = {},
-    onTransactionClick: (String) -> Unit = {}
+    onTransactionClick: (String) -> Unit = {},
+    viewModel: TransactionHistoryViewModel = viewModel()
 ) {
+    val transactions by viewModel.transactions.collectAsState()
+    val categories by viewModel.categories.collectAsState()
+
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(0) } // 0=Tất cả, 1=Thu nhập, 2=Chi tiêu
 
     val filters = listOf("Tất cả", "Thu nhập", "Chi tiêu")
 
-    val filteredTransactions = mockTransactions.filter { tx ->
+    val mappedTransactions = transactions.map { tx ->
+        val category = categories.find { it.id == tx.categoryId }
+        TransactionItem(
+            id = tx.id,
+            category = CategoryInfo(
+                id = category?.id ?: "1",
+                name = category?.name ?: "Khác",
+                emoji = category?.emoji ?: "📌",
+                color = category?.let { Color(it.colorValue) } ?: CatOther,
+                isExpense = category?.isExpense ?: true
+            ),
+            amount = tx.amount,
+            note = tx.note,
+            date = "15/11/2025", // TODO: Format actual date
+            isExpense = tx.isExpense
+        )
+    }
+
+    val filteredTransactions = mappedTransactions.filter { tx ->
         val matchesSearch = searchQuery.isEmpty() ||
                 tx.note.contains(searchQuery, ignoreCase = true) ||
                 tx.category.name.contains(searchQuery, ignoreCase = true)
@@ -55,9 +76,9 @@ fun TransactionHistoryScreen(
 
     Scaffold(
         topBar = {
-            AppTopBar(title = "Tất cả giao dịch", onBackClick = onBack)
+            AppTopBar(title = "Tất cả giao dịch".tr, onBackClick = onBack)
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -74,8 +95,8 @@ fun TransactionHistoryScreen(
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                SummaryChip(label = "Thu nhập", amount = totalIncome, color = Income, modifier = Modifier.weight(1f))
-                SummaryChip(label = "Chi tiêu", amount = totalExpense, color = Expense, modifier = Modifier.weight(1f))
+                SummaryChip(label = "Thu nhập".tr, amount = totalIncome, color = Income, modifier = Modifier.weight(1f))
+                SummaryChip(label = "Chi tiêu".tr, amount = totalExpense, color = Expense, modifier = Modifier.weight(1f))
             }
 
             // ── Search ────────────────────────────────────────────────────────
@@ -85,14 +106,14 @@ fun TransactionHistoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
-                placeholder = { Text("Tìm kiếm giao dịch...", color = TextHint) },
+                placeholder = { Text("Tìm kiếm giao dịch...".tr, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) },
                 leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Xóa", tint = TextSecondary)
+                            Icon(Icons.Default.Clear, contentDescription = "Xóa", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 },
@@ -100,9 +121,9 @@ fun TransactionHistoryScreen(
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Primary,
-                    unfocusedBorderColor = BorderLight,
-                    focusedContainerColor = Surface,
-                    unfocusedContainerColor = SurfaceVariant
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             )
 
@@ -128,10 +149,10 @@ fun TransactionHistoryScreen(
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = Primary,
                             selectedLabelColor = Color.White,
-                            labelColor = TextSecondary
+                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         border = FilterChipDefaults.filterChipBorder(
-                            borderColor = BorderLight,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant,
                             selectedBorderColor = Primary,
                             enabled = true,
                             selected = selectedFilter == index
@@ -146,8 +167,8 @@ fun TransactionHistoryScreen(
             if (filteredTransactions.isEmpty()) {
                 EmptyState(
                     emoji = "🔍",
-                    title = "Không tìm thấy",
-                    subtitle = "Thử tìm với từ khóa khác",
+                    title = "Không tìm thấy".tr,
+                    subtitle = "Thử tìm với từ khóa khác".tr,
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -160,7 +181,7 @@ fun TransactionHistoryScreen(
                             Text(
                                 text = date,
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    color = TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 modifier = Modifier.padding(vertical = 4.dp)
@@ -201,7 +222,7 @@ private fun SummaryChip(
         Column {
             Text(text = label, style = MaterialTheme.typography.labelSmall.copy(color = color))
             Text(
-                text = formatVND(amount),
+                text = formatCurrency(amount),
                 style = MaterialTheme.typography.titleSmall.copy(
                     color = color,
                     fontWeight = FontWeight.Bold
