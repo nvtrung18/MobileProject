@@ -47,6 +47,17 @@ dependencies {
     testImplementation("com.h2database:h2")
 }
 
+// Exclude Android-specific AI files — they reference android.* / okhttp3 (Android flavour)
+// and cannot be compiled in a JVM/Spring Boot context. Kept on disk for future reference.
+sourceSets {
+    main {
+        kotlin {
+            exclude("**/ai/chatbot/LlmProcessor.kt")
+            exclude("**/ai/ocr/ReceiptScanner.kt")
+        }
+    }
+}
+
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
     kotlinOptions {
         freeCompilerArgs += "-Xjsr305=strict"
