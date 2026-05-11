@@ -6,14 +6,21 @@ import com.google.gson.annotations.SerializedName
 
 data class LoginRequest(val email: String, val password: String)
 data class RegisterRequest(val email: String, val password: String, val fullName: String?)
+data class RefreshTokenRequest(val refreshToken: String)
 
 data class AuthResponse(
     @SerializedName("accessToken")  val accessToken: String,
-    @SerializedName("refreshToken") val refreshToken: String,
+    @SerializedName("refreshToken") val refreshToken: String?,
     @SerializedName("userId")       val userId: Long,
     @SerializedName("email")        val email: String,
     @SerializedName("fullName")     val fullName: String?,
     @SerializedName("role")         val role: String
+)
+
+/** Lightweight response returned by POST /api/auth/refresh */
+data class RefreshResponse(
+    @SerializedName("accessToken")  val accessToken: String,
+    @SerializedName("refreshToken") val refreshToken: String?
 )
 
 // ── API wrapper ───────────────────────────────────────────────────────────────

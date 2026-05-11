@@ -3,8 +3,12 @@ package com.example.myapplication.data.network
 import com.example.myapplication.data.local.TokenDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okhttp3.Authenticator
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.Route
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -25,10 +29,9 @@ object RetrofitClient {
     /** Injects Authorization header on every request (skips auth endpoints) */
     private val authInterceptor = Interceptor { chain ->
         val original = chain.request()
-        val url = original.url.toString()
 
         // Skip auth endpoints — they don't need a token
-        if (url.contains("/api/auth/")) {
+        if (original.url.toString().contains("/api/auth/")) {
             return@Interceptor chain.proceed(original)
         }
 
@@ -45,6 +48,73 @@ object RetrofitClient {
         chain.proceed(request)
     }
 
+    /**
+     * Automatically refreshes the JWT when a 401 is received.
+     *
+     * Flow:
+     * 1. OkHttp receives 401
+     * 2. This Authenticator fires, reads the refresh token from DataStore
+     * 3. Calls POST /api/auth/refresh synchronously (on the OkHttp thread)
+     * 4. On success: saves new tokens, retries the original request with the new access token
+     * 5. On failure / no refresh token: returns null → caller gets 401
+     */
+    private val tokenAuthenticator = object : Authenticator {
+        override fun authenticate(route: Route?, response: Response): Request? {
+            // Prevent infinite retry loops: if this is already a refresh request, give up
+            if (response.request.url.toString().contains("/api/auth/refresh")) return null
+
+            // Don't retry more than once
+            if (response.responseCount() >= 2) return null
+
+            val store = tokenStore ?: return null
+            val refreshToken = runBlocking { store.accessToken.first() } ?: return null
+
+            // Build a bare OkHttp client (no interceptors) to avoid recursion
+            val refreshClient = OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .build()
+
+            val refreshRetrofit = Retrofit.Builder()
+                .baseUrl(BASE_URL)
+                .client(refreshClient)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(ApiService::class.java)
+
+            return try {
+                val refreshCall = refreshRetrofit.refreshToken(
+                    com.example.myapplication.data.network.model.RefreshTokenRequest(refreshToken)
+                )
+                val refreshResponse = refreshCall.execute()
+
+                if (refreshResponse.isSuccessful) {
+                    val body = refreshResponse.body() ?: return null
+                    // Persist the new tokens
+                    runBlocking {
+                        store.saveSession(
+                            accessToken  = body.accessToken,
+                            refreshToken = body.refreshToken ?: refreshToken,
+                            userId       = runBlocking { store.userId.first() } ?: 0L,
+                            fullName     = runBlocking { store.fullName.first() },
+                            email        = runBlocking { store.email.first() } ?: ""
+                        )
+                    }
+                    // Retry original request with new access token
+                    response.request.newBuilder()
+                        .header("Authorization", "Bearer ${body.accessToken}")
+                        .build()
+                } else {
+                    // Refresh failed → force logout by clearing session
+                    runBlocking { store.clearSession() }
+                    null
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
     }
@@ -52,6 +122,7 @@ object RetrofitClient {
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(authInterceptor)
         .addInterceptor(loggingInterceptor)
+        .authenticator(tokenAuthenticator)   // fires on 401 responses
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
@@ -64,4 +135,15 @@ object RetrofitClient {
             .build()
             .create(ApiService::class.java)
     }
+}
+
+/** Helper: count how many times a response has been redirected/retried */
+private fun Response.responseCount(): Int {
+    var count = 1
+    var prior = priorResponse
+    while (prior != null) {
+        count++
+        prior = prior.priorResponse
+    }
+    return count
 }
