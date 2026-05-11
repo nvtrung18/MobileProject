@@ -15,9 +15,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 import androidx.compose.material3.MaterialTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/report/ReportScreen.kt
@@ -28,24 +31,16 @@ import androidx.compose.material3.MaterialTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportScreen(onBack: () -> Unit = {}) {
-    var selectedPeriod by remember { mutableStateOf(0) }
+fun ReportScreen(
+    onBack: () -> Unit = {},
+    viewModel: ReportViewModel = viewModel()
+) {
     var showExportDialog by remember { mutableStateOf(false) }
 
+    val reportData by viewModel.reportData.collectAsState()
+    val selectedPeriod by viewModel.selectedPeriod.collectAsState()
+
     val periods = listOf("Tuần", "Tháng", "Năm")
-
-    val totalIncome = 5_000_000L
-    val totalExpense = 2_670_000L
-    val balance = totalIncome - totalExpense
-
-    // Category breakdown mock
-    val breakdown = listOf(
-        Triple(defaultCategories[0], 500_000L, 0.19f),
-        Triple(defaultCategories[6], 3_000_000L, 0.45f),
-        Triple(defaultCategories[1], 120_000L, 0.09f),
-        Triple(defaultCategories[4], 350_000L, 0.13f),
-        Triple(defaultCategories[7], 700_000L, 0.26f)
-    )
 
     Scaffold(
         topBar = {
@@ -81,7 +76,7 @@ fun ReportScreen(onBack: () -> Unit = {}) {
                                 .weight(1f)
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(if (selectedPeriod == index) Primary else Color.Transparent)
-                                .clickable { selectedPeriod = index }
+                                .clickable { viewModel.selectPeriod(index) }
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -99,8 +94,8 @@ fun ReportScreen(onBack: () -> Unit = {}) {
             // ── Summary cards ─────────────────────────────────────────────────
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SummaryReportCard("Thu nhập", totalIncome, Income, "📈", modifier = Modifier.weight(1f))
-                    SummaryReportCard("Chi tiêu", totalExpense, Expense, "📉", modifier = Modifier.weight(1f))
+                    SummaryReportCard("Thu nhập", reportData.totalIncome, Income, "📈", modifier = Modifier.weight(1f))
+                    SummaryReportCard("Chi tiêu", reportData.totalExpense, Expense, "📉", modifier = Modifier.weight(1f))
                 }
             }
 
@@ -115,15 +110,15 @@ fun ReportScreen(onBack: () -> Unit = {}) {
                         Column {
                             Text("Số dư cuối kỳ".tr, style = MaterialTheme.typography.bodyMedium.copy(color = Primary))
                             Text(
-                                text = formatCurrencyFull(balance),
+                                text = formatCurrencyFull(reportData.balance),
                                 style = MaterialTheme.typography.headlineMedium.copy(
-                                    color = if (balance >= 0) Income else Expense,
+                                    color = if (reportData.balance >= 0) Income else Expense,
                                     fontWeight = FontWeight.Bold
                                 )
                             )
                         }
                         Text(
-                            text = if (balance >= 0) "✅ Tốt" else "⚠️ Cẩn thận",
+                            text = if (reportData.balance >= 0) "✅ Tốt" else "⚠️ Cẩn thận",
                             style = MaterialTheme.typography.labelLarge,
                             fontSize = 14.sp
                         )
@@ -131,12 +126,12 @@ fun ReportScreen(onBack: () -> Unit = {}) {
                 }
             }
 
-            // ── Bar chart placeholder ─────────────────────────────────────────
+            // ── Bar chart ─────────────────────────────────────────
             item {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Chi tiêu theo ngày".tr, style = MaterialTheme.typography.titleMedium)
-                        SimpleBarChart()
+                        Text("Chi tiêu theo ngày (7 ngày gần nhất)".tr, style = MaterialTheme.typography.titleMedium)
+                        SimpleBarChart(reportData.dailySpending)
                     }
                 }
             }
@@ -146,12 +141,21 @@ fun ReportScreen(onBack: () -> Unit = {}) {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionHeader(title = "Theo danh mục".tr)
-                        breakdown.forEach { (cat, amount, percent) ->
-                            CategoryBreakdownRow(
-                                category = cat,
-                                amount = amount,
-                                percentage = percent
+                        if (reportData.categoryBreakdown.isEmpty()) {
+                            Text(
+                                text = "Không có dữ liệu trong khoảng thời gian này".tr,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(vertical = 16.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        } else {
+                            reportData.categoryBreakdown.forEach { item ->
+                                CategoryBreakdownRow(
+                                    category = item.category,
+                                    amount = item.amount,
+                                    percentage = item.percentage
+                                )
+                            }
                         }
                     }
                 }
@@ -160,6 +164,7 @@ fun ReportScreen(onBack: () -> Unit = {}) {
             item { Spacer(Modifier.height(80.dp)) }
         }
     }
+
 
     if (showExportDialog) {
         ExportDialog(
@@ -210,12 +215,12 @@ private fun SummaryReportCard(
 }
 
 @Composable
-private fun SimpleBarChart() {
+private fun SimpleBarChart(values: List<Float>) {
     // Mock weekly data
     val days = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
-    val values = listOf(0.3f, 0.6f, 0.4f, 0.8f, 0.5f, 0.9f, 0.2f)
-    val maxVal = 1_000_000L
-
+    // If we have fewer than 7 values, we pad it or just use what we have.
+    // The ViewModel provides 7 values.
+    
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -224,6 +229,7 @@ private fun SimpleBarChart() {
         verticalAlignment = Alignment.Bottom
     ) {
         days.forEachIndexed { index, day ->
+            val value = values.getOrElse(index) { 0f }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Bottom,
@@ -232,10 +238,10 @@ private fun SimpleBarChart() {
                 Box(
                     modifier = Modifier
                         .width(24.dp)
-                        .fillMaxHeight(values[index])
+                        .fillMaxHeight(value.coerceIn(0.01f, 1f)) // Show at least a tiny bit if > 0
                         .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                         .background(
-                            if (values[index] == values.max()) Primary
+                            if (value > 0 && value == values.maxOrNull()) Primary
                             else Primary.copy(alpha = 0.4f)
                         )
                 )
@@ -245,6 +251,7 @@ private fun SimpleBarChart() {
         }
     }
 }
+
 
 @Composable
 private fun CategoryBreakdownRow(

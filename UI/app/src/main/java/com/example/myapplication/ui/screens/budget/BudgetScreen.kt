@@ -53,12 +53,9 @@ data class BudgetItem(
     val currentAmount: Long // đã chi
 )
 
-val mockBudgets = listOf(
-    BudgetItem("1", defaultCategories[0], 2_000_000, 200_000),
-    BudgetItem("2", defaultCategories[6], 5_000_000, 3_000_000)
-)
 
 @Composable
+
 fun BudgetScreen(
     onBack: () -> Unit = {},
     viewModel: BudgetViewModel = viewModel()

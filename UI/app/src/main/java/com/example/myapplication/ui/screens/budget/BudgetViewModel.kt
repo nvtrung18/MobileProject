@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import com.example.myapplication.ui.theme.*
+import java.util.Calendar
+
 
 class BudgetViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getDatabase(application)
@@ -28,10 +30,20 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
             transactionDao.getAllTransactions(),
             transactionDao.getAllCategories()
         ) { budgetEntities, transactions, categories ->
+            val now = Calendar.getInstance()
+            val currentMonth = now.get(Calendar.MONTH)
+            val currentYear = now.get(Calendar.YEAR)
+
             budgetEntities.map { b ->
                 val categoryEntity = categories.find { it.id == b.categoryId }
                 val spent = transactions
-                    .filter { it.isExpense && it.categoryId == b.categoryId }
+                    .filter { t -> 
+                        val transDate = Calendar.getInstance().apply { timeInMillis = t.dateMillis }
+                        t.isExpense && 
+                        t.categoryId == b.categoryId &&
+                        transDate.get(Calendar.MONTH) == currentMonth &&
+                        transDate.get(Calendar.YEAR) == currentYear
+                    }
                     .sumOf { it.amount }
                 
                 BudgetItem(
@@ -40,7 +52,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
                         id = categoryEntity?.id ?: b.categoryId,
                         name = categoryEntity?.name ?: "Khác",
                         emoji = categoryEntity?.emoji ?: "📌",
-                        color = categoryEntity?.let { Color(it.colorValue.toULong()) } ?: CatOther,
+                        color = categoryEntity?.let { Color(it.colorValue) } ?: CatOther,
                         isExpense = true
                     ),
                     initialAmount = b.amount,
@@ -52,22 +64,21 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
 
     fun addBudget(categoryId: String, amount: Long) {
         viewModelScope.launch {
-            delay(500) // Giả lập delay
             budgetDao.insertBudget(BudgetEntity(categoryId = categoryId, amount = amount))
         }
     }
 
     fun updateBudget(id: String, categoryId: String, amount: Long) {
         viewModelScope.launch {
-            delay(500)
             budgetDao.insertBudget(BudgetEntity(id = id, categoryId = categoryId, amount = amount))
         }
     }
 
+
     fun deleteBudget(id: String, categoryId: String, amount: Long) {
         viewModelScope.launch {
-            delay(500)
             budgetDao.deleteBudget(BudgetEntity(id = id, categoryId = categoryId, amount = amount))
         }
     }
+
 }
