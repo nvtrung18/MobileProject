@@ -25,6 +25,11 @@ import com.example.myapplication.ui.components.*
 import androidx.compose.material3.MaterialTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.data.local.entity.TransactionEntity
+import com.example.myapplication.ui.theme.Expense
+import com.example.myapplication.ui.theme.ExpenseLight
+import com.example.myapplication.ui.theme.Income
+import com.example.myapplication.ui.theme.IncomeLight
+import com.example.myapplication.ui.theme.Primary
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/transaction/AddEditTransactionScreen.kt

@@ -19,6 +19,13 @@ import com.example.myapplication.ui.theme.*
 import androidx.compose.material3.MaterialTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.data.local.entity.TransactionEntity
+import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.CategoryInfo
+import com.example.myapplication.ui.components.EmptyState
+import com.example.myapplication.ui.components.formatCurrency
+import com.example.myapplication.ui.components.tr
+import com.example.myapplication.ui.screens.dashboard.TransactionItem
+import com.example.myapplication.ui.screens.dashboard.TransactionRow
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/transaction/TransactionHistoryScreen.kt
