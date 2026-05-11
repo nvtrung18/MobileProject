@@ -110,4 +110,11 @@ interface ApiService {
 
     @PATCH("api/notifications/{id}/read")
     suspend fun markNotificationRead(@Path("id") id: Long): Response<ApiResponse<Unit>>
+
+    // ── AI ────────────────────────────────────────────────────────────────────
+    @POST("api/ai/chat")
+    suspend fun chat(@Body request: ChatRequest): Response<ChatResponse>
+
+    @POST("api/ai/parse-receipt")
+    suspend fun parseReceipt(@Body request: ParseReceiptRequest): Response<ParseReceiptResponse>
 }

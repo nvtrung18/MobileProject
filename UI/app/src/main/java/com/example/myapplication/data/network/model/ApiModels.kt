@@ -161,3 +161,18 @@ data class NotificationResponse(
     val readStatus: Boolean,
     val createdAt: String
 )
+
+// ── AI ────────────────────────────────────────────────────────────────────────
+
+data class ChatRequest(val message: String, val context: String? = null)
+data class ChatResponse(val reply: String)
+
+data class ParseReceiptRequest(val ocrText: String)
+data class ParseReceiptResponse(
+    val amount: Double?,
+    val type: String,
+    val categoryHint: String?,
+    val note: String?,
+    val date: String?,
+    val confidence: String
+)

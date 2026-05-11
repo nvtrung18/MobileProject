@@ -20,6 +20,7 @@ object AppDependencies {
     val statisticsRepository  get() = StatisticsRepository(RetrofitClient.apiService)
     val categoryRepository    get() = CategoryRepository(RetrofitClient.apiService)
     val notificationRepository get() = NotificationRepository(RetrofitClient.apiService)
+    val aiRepository           get() = AiRepository()
 
     fun init(context: Context) {
         tokenStore = TokenDataStore(context)
