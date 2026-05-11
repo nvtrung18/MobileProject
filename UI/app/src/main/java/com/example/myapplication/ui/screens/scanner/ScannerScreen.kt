@@ -76,10 +76,14 @@ fun ScannerScreen(
             onSaveSuccess()
         }
     }
+    
+    // Get currency setting
+    val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
+    val currency by settingsStore.currency.collectAsState(initial = "VND")
 
     Scaffold(
         topBar = { AppTopBar(title = "Quét hoá đơn", onBackClick = onBack) },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (val state = uiState) {
@@ -107,7 +111,7 @@ fun ScannerScreen(
                                     Box(
                                         modifier = Modifier.size(200.dp).border(
                                             width = 3.dp,
-                                            brush = Brush.linearGradient(listOf(Primary, PrimaryLight)),
+                                            brush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer)),
                                             shape = RoundedCornerShape(12.dp)
                                         )
                                     )
@@ -120,17 +124,17 @@ fun ScannerScreen(
                         }
 
                         // Tips
-                        AppCard(backgroundColor = PrimaryContainer) {
+                        AppCard(backgroundColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Lightbulb, contentDescription = null, tint = Primary, modifier = Modifier.size(18.dp))
-                                    Text("Mẹo quét hiệu quả:", style = MaterialTheme.typography.titleSmall.copy(color = Primary))
+                                    Icon(Icons.Default.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                    Text("Mẹo quét hiệu quả:", style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.primary))
                                 }
                                 listOf("Đặt hoá đơn phẳng và đủ sáng", "Đảm bảo toàn bộ hoá đơn nằm trong khung", "Giữ máy ổn định khi quét")
                                     .forEach { tip ->
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                                            Text("•", style = MaterialTheme.typography.bodyMedium.copy(color = Primary))
-                                            Text(tip, style = MaterialTheme.typography.bodySmall.copy(color = TextPrimary))
+                                            Text("•", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.primary))
+                                            Text(tip, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface))
                                         }
                                     }
                             }
@@ -154,10 +158,10 @@ fun ScannerScreen(
                             )
                             Box(
                                 modifier = Modifier.size(54.dp).clip(RoundedCornerShape(16.dp))
-                                    .background(SurfaceVariant).clickable { galleryLauncher.launch("image/*") },
+                                    .background(MaterialTheme.colorScheme.surfaceVariant).clickable { galleryLauncher.launch("image/*") },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.Photo, contentDescription = "Chọn ảnh", tint = Primary, modifier = Modifier.size(24.dp))
+                                Icon(Icons.Default.Photo, contentDescription = "Chọn ảnh", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             }
                         }
                     }
@@ -167,9 +171,9 @@ fun ScannerScreen(
                 is ScannerUiState.Parsing -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.padding(40.dp)) {
-                            CircularProgressIndicator(modifier = Modifier.size(64.dp), color = Primary, strokeWidth = 6.dp)
-                            Text("Đang phân tích hoá đơn...", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                            Text("AI đang đọc và xử lý dữ liệu từ ảnh của bạn", style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary), textAlign = TextAlign.Center)
+                            CircularProgressIndicator(modifier = Modifier.size(64.dp), color = MaterialTheme.colorScheme.primary, strokeWidth = 6.dp)
+                            Text("Đang phân tích hoá đơn...", style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface), textAlign = TextAlign.Center)
+                            Text("AI đang đọc và xử lý dữ liệu từ ảnh của bạn", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), textAlign = TextAlign.Center)
                         }
                     }
                 }
@@ -178,6 +182,7 @@ fun ScannerScreen(
                 is ScannerUiState.Result -> ScanResultView(
                     result   = state.data,
                     imageUri = selectedUri,
+                    currency = currency,
                     onSave   = { viewModel.saveTransaction(state.data) },
                     onRescan = { selectedUri = null; viewModel.reset() }
                 )
@@ -186,8 +191,8 @@ fun ScannerScreen(
                 is ScannerUiState.Saving -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            CircularProgressIndicator(color = Primary)
-                            Text("Đang lưu giao dịch...", style = MaterialTheme.typography.bodyMedium)
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            Text("Đang lưu giao dịch...", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface))
                         }
                     }
                 }
@@ -267,6 +272,7 @@ private fun runOcrOnUri(context: Context, uri: Uri, onText: (String) -> Unit) {
 private fun ScanResultView(
     result: ParseReceiptResponse,
     imageUri: Uri?,
+    currency: String,
     onSave: () -> Unit,
     onRescan: () -> Unit
 ) {
@@ -276,11 +282,11 @@ private fun ScanResultView(
     ) {
         // Confidence banner
         val (bannerColor, bannerIcon, bannerText) = when (result.confidence) {
-            "HIGH"   -> Triple(IncomeLight,  Icons.Default.CheckCircle, "Nhận diện chính xác cao")
-            "MEDIUM" -> Triple(PrimaryContainer, Icons.Default.Info, "Nhận diện ở mức trung bình — kiểm tra lại số tiền")
-            else     -> Triple(ExpenseLight, Icons.Default.Warning, "Độ chính xác thấp — vui lòng kiểm tra kỹ")
+            "HIGH"   -> Triple(Income.copy(alpha = 0.15f),  Icons.Default.CheckCircle, "Nhận diện chính xác cao")
+            "MEDIUM" -> Triple(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), Icons.Default.Info, "Nhận diện ở mức trung bình — kiểm tra lại số tiền")
+            else     -> Triple(Expense.copy(alpha = 0.15f), Icons.Default.Warning, "Độ chính xác thấp — vui lòng kiểm tra kỹ")
         }
-        val bannerFg = when (result.confidence) { "HIGH" -> Income; "LOW" -> Expense; else -> Primary }
+        val bannerFg = when (result.confidence) { "HIGH" -> Income; "LOW" -> Expense; else -> MaterialTheme.colorScheme.primary }
 
         Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(bannerColor).padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -297,10 +303,10 @@ private fun ScanResultView(
         // Fields
         AppCard {
             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                Text("Thông tin giao dịch", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 12.dp))
+                Text("Thông tin giao dịch", style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface), modifier = Modifier.padding(bottom = 12.dp))
                 ResultRow("Danh mục",  result.categoryHint ?: "—")
                 ResultRow("Loại",      if (result.type == "INCOME") "Thu nhập" else "Chi tiêu")
-                ResultRow("Tổng tiền", result.amount?.let { formatVNDFull(it.toLong()) } ?: "—", if (result.type == "INCOME") Income else Expense)
+                ResultRow("Tổng tiền", result.amount?.let { formatAmountFull(it.toLong(), currency) } ?: "—", if (result.type == "INCOME") Income else Expense)
                 ResultRow("Ngày",      result.date ?: "—")
                 ResultRow("Ghi chú",   result.note ?: "—")
             }
@@ -316,13 +322,13 @@ private fun ScanResultView(
 }
 
 @Composable
-private fun ResultRow(label: String, value: String, valueColor: Color = TextPrimary) {
+private fun ResultRow(label: String, value: String, valueColor: Color = MaterialTheme.colorScheme.onSurface) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary))
-        Text(value, style = MaterialTheme.typography.bodyMedium.copy(color = valueColor, fontWeight = FontWeight.Medium))
+        Text(label, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+        Text(value, style = MaterialTheme.typography.bodyMedium.copy(color = if (valueColor == MaterialTheme.colorScheme.onSurface) MaterialTheme.colorScheme.onSurface else valueColor, fontWeight = FontWeight.Medium))
     }
-    HorizontalDivider(color = BorderLight)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
 }
 
 @Composable
@@ -330,10 +336,10 @@ private fun ScanErrorView(message: String, onRetry: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(40.dp)) {
             Text("❌", fontSize = 56.sp, textAlign = TextAlign.Center)
-            Text("Không nhận diện được hoá đơn", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            Text(message, style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary), textAlign = TextAlign.Center)
+            Text("Không nhận diện được hoá đơn", style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface), textAlign = TextAlign.Center)
+            Text(message, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             PrimaryButton(text = "Thử lại", onClick = onRetry)
         }
     }
-}
+}

@@ -43,17 +43,17 @@ fun NotificationScreen(
                             notifications.filter { !it.readStatus }
                                 .forEach { viewModel.markRead(it.id) }
                         }) {
-                            Text("Đọc tất cả", color = Primary, style = MaterialTheme.typography.labelLarge)
+                            Text("Đọc tất cả", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         if (uiState.isLoading) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Primary)
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else if (notifications.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -72,11 +72,11 @@ fun NotificationScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Chưa đọc", style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary))
+                            Text("Chưa đọc", style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                             Box(
-                                modifier = Modifier.clip(CircleShape).background(Primary).padding(horizontal = 8.dp, vertical = 2.dp)
+                                modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
-                                Text("$unreadCount", style = MaterialTheme.typography.labelSmall.copy(color = Color.White))
+                                Text("$unreadCount", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onPrimary))
                             }
                         }
                     }
@@ -88,7 +88,7 @@ fun NotificationScreen(
                 val read = notifications.filter { it.readStatus }
                 if (read.isNotEmpty()) {
                     item {
-                        Text("Đã đọc", style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary), modifier = Modifier.padding(top = 8.dp))
+                        Text("Đã đọc", style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), modifier = Modifier.padding(top = 8.dp))
                     }
                     items(read, key = { it.id }) { notif ->
                         NotificationCard(notification = notif, onClick = {})
@@ -118,7 +118,7 @@ private fun NotificationCard(notification: NotificationResponse, onClick: () -> 
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(if (!notification.readStatus) PrimaryContainer else Surface)
+            .background(if (!notification.readStatus) MaterialTheme.colorScheme.primaryContainer.copy(0.4f) else MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -127,10 +127,10 @@ private fun NotificationCard(notification: NotificationResponse, onClick: () -> 
         Box(
             modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
                 .background(when (notification.type) {
-                    "TRANSACTION" -> Primary.copy(alpha = 0.1f)
+                    "TRANSACTION" -> MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
                     "BUDGET"      -> Warning.copy(alpha = 0.15f)
                     "GOAL"        -> Income.copy(alpha = 0.1f)
-                    else          -> SurfaceVariant
+                    else          -> MaterialTheme.colorScheme.surfaceVariant
                 }),
             contentAlignment = Alignment.Center
         ) {
@@ -146,16 +146,17 @@ private fun NotificationCard(notification: NotificationResponse, onClick: () -> 
                 Text(
                     text = notification.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = if (!notification.readStatus) FontWeight.SemiBold else FontWeight.Normal
+                        fontWeight = if (!notification.readStatus) FontWeight.SemiBold else FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.onSurface
                     ),
                     modifier = Modifier.weight(1f)
                 )
                 if (!notification.readStatus) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(Primary))
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
                 }
             }
-            Text(text = notification.message, style = MaterialTheme.typography.bodySmall, maxLines = 2)
-            Text(text = timeFormatted, style = MaterialTheme.typography.labelSmall.copy(color = TextHint))
+            Text(text = notification.message, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), maxLines = 2)
+            Text(text = timeFormatted, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.6f)))
         }
     }
-}
+}

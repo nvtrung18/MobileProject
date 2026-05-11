@@ -23,6 +23,7 @@ class TokenDataStore(private val context: Context) {
     }
 
     val accessToken: Flow<String?> = context.tokenDataStore.data.map { it[KEY_ACCESS_TOKEN] }
+    val refreshToken: Flow<String?> = context.tokenDataStore.data.map { it[KEY_REFRESH_TOKEN] }
     val userId:      Flow<Long?>   = context.tokenDataStore.data.map { it[KEY_USER_ID] }
     val fullName:    Flow<String?> = context.tokenDataStore.data.map { it[KEY_FULL_NAME] }
     val email:       Flow<String?> = context.tokenDataStore.data.map { it[KEY_EMAIL] }

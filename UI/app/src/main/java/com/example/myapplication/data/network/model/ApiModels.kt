@@ -127,7 +127,7 @@ data class SavingsGoalRequest(
     val deadline: String    // ISO date
 )
 
-data class ContributeRequest(val amount: Double)
+data class ContributeRequest(val amount: Long)
 
 data class SavingsGoalResponse(
     val id: Long,

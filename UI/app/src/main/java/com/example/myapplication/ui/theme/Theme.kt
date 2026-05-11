@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -30,8 +31,8 @@ private val LightColorScheme = lightColorScheme(
 private val DarkColorScheme = darkColorScheme(
     primary = PrimaryLight,
     onPrimary = DarkBackground,
-    primaryContainer = DarkSurfaceVariant,
-    onPrimaryContainer = PrimaryLight,
+    primaryContainer = Color(0xFF3D3870),        // Darker purple, not same as surfaceVariant
+    onPrimaryContainer = Color(0xFFCDC6FF),      // Light lavender for text on primary container
     secondary = Accent,
     onSecondary = DarkBackground,
     background = DarkBackground,

@@ -15,7 +15,7 @@ data class SavingsGoalRequest(
 )
 
 data class ContributeRequest(
-    @field:NotNull @field:Positive val amount: BigDecimal
+    @field:NotNull val amount: BigDecimal
 )
 
 data class SavingsGoalResponse(

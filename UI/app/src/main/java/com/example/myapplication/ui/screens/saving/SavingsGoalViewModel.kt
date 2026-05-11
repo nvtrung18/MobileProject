@@ -27,7 +27,7 @@ class SavingsGoalViewModel(application: Application) : AndroidViewModel(applicat
 
     fun load() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            _uiState.value = _uiState.value.copy(isLoading = _uiState.value.goals.isEmpty(), error = null)
             repo.list().fold(
                 onSuccess = { _uiState.value = _uiState.value.copy(isLoading = false, goals = it) },
                 onFailure = { _uiState.value = _uiState.value.copy(isLoading = false, error = it.message) }
@@ -44,7 +44,7 @@ class SavingsGoalViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun contribute(id: Long, amount: Double) {
+    fun contribute(id: Long, amount: Long) {
         viewModelScope.launch {
             repo.contribute(id, amount).fold(
                 onSuccess = { load() },

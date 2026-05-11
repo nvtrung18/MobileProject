@@ -21,7 +21,7 @@ object RetrofitClient {
      * - Android Emulator  → 10.0.2.2 maps to host machine localhost
      * - Physical device   → replace with your machine's LAN IP, e.g. 192.168.x.x
      */
-    const val BASE_URL = "http://10.0.2.2:8080/"
+    const val BASE_URL = "http://192.168.2.22:8080/"
 
     // Populated once after login by calling RetrofitClient.tokenStore = ...
     var tokenStore: TokenDataStore? = null
