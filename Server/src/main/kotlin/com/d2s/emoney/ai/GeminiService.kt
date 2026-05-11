@@ -1,8 +1,8 @@
 package com.d2s.emoney.ai
 
 import com.d2s.emoney.dto.ParseReceiptResponse
-import com.google.gson.Gson
-import com.google.gson.JsonParser
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.module.kotlin.readValue
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
@@ -17,11 +17,11 @@ import org.springframework.http.*
  */
 @Service
 class GeminiService(
-    @Value("\${gemini.api-key:}") private val apiKey: String
+    @Value("\${gemini.api-key:}") private val apiKey: String,
+    private val mapper: ObjectMapper
 ) {
     private val log  = LoggerFactory.getLogger(GeminiService::class.java)
     private val http = RestTemplate()
-    private val gson = Gson()
 
     private val endpoint =
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="
@@ -30,43 +30,29 @@ class GeminiService(
 
     // ── Public API ────────────────────────────────────────────────────────────
 
-    /**
-     * Send a free-form financial question and get a concise reply.
-     * [context] may contain a summary like "income=5000000, expense=1200000".
-     */
     fun chat(userMessage: String, context: String?): String {
         if (!available) return stubChatReply(userMessage)
 
-        val systemPrompt = buildChatSystemPrompt(context)
-        val prompt = "$systemPrompt\n\nUser: $userMessage\nAssistant:"
+        val prompt = "${buildChatSystemPrompt(context)}\n\nUser: $userMessage\nAssistant:"
 
         return try {
-            val raw = callGemini(prompt)
-            raw.trim().ifBlank { "Mình chưa hiểu, bạn có thể hỏi lại không?" }
+            callGemini(prompt).trim().ifBlank { "Mình chưa hiểu, bạn có thể hỏi lại không?" }
         } catch (e: Exception) {
             log.warn("Gemini chat error: ${e.message}")
             "Mình đang gặp sự cố kết nối, vui lòng thử lại sau."
         }
     }
 
-    /**
-     * Parse raw OCR text from a receipt image and return structured fields.
-     */
     fun parseReceipt(ocrText: String): ParseReceiptResponse {
         if (!available) return stubReceiptParse(ocrText)
 
-        val prompt = buildReceiptPrompt(ocrText)
-
         return try {
-            val raw = callGemini(prompt)
+            val raw = callGemini(buildReceiptPrompt(ocrText))
             parseReceiptJson(raw)
         } catch (e: Exception) {
             log.warn("Gemini receipt parse error: ${e.message}")
-            ParseReceiptResponse(
-                amount = null, type = "EXPENSE",
-                categoryHint = null, note = ocrText.take(80),
-                date = null, confidence = "LOW"
-            )
+            ParseReceiptResponse(amount = null, type = "EXPENSE", categoryHint = null,
+                note = ocrText.take(80), date = null, confidence = "LOW")
         }
     }
 
@@ -74,32 +60,17 @@ class GeminiService(
 
     private fun callGemini(prompt: String): String {
         val body = mapOf(
-            "contents" to listOf(
-                mapOf("parts" to listOf(mapOf("text" to prompt)))
-            ),
-            "generationConfig" to mapOf(
-                "temperature" to 0.3,
-                "maxOutputTokens" to 512
-            )
+            "contents" to listOf(mapOf("parts" to listOf(mapOf("text" to prompt)))),
+            "generationConfig" to mapOf("temperature" to 0.3, "maxOutputTokens" to 512)
         )
 
         val headers = HttpHeaders().apply { contentType = MediaType.APPLICATION_JSON }
-        val entity  = HttpEntity(gson.toJson(body), headers)
+        val entity  = HttpEntity(mapper.writeValueAsString(body), headers)
 
-        val response = http.postForEntity(
-            endpoint + apiKey,
-            entity,
-            String::class.java
-        )
+        val response = http.postForEntity(endpoint + apiKey, entity, String::class.java)
 
-        val json = JsonParser.parseString(response.body).asJsonObject
-        return json
-            .getAsJsonArray("candidates")
-            .get(0).asJsonObject
-            .getAsJsonObject("content")
-            .getAsJsonArray("parts")
-            .get(0).asJsonObject
-            .get("text").asString
+        val json = mapper.readTree(response.body)
+        return json["candidates"][0]["content"]["parts"][0]["text"].asText()
     }
 
     private fun buildChatSystemPrompt(context: String?) = """
@@ -125,7 +96,7 @@ class GeminiService(
               "amount": <số tiền dạng số thực, null nếu không tìm thấy>,
               "type": "EXPENSE",
               "categoryHint": <tên danh mục gợi ý bằng tiếng Anh, ví dụ: Food and Drink, Health, Transport>,
-              "note": <tên cửaa hàng hoặc mô tả ngắn>,
+              "note": <tên cửa hàng hoặc mô tả ngắn>,
               "date": <ngày dạng yyyy-MM-dd hoặc null>,
               "confidence": <HIGH nếu amount rõ ràng, MEDIUM nếu ước tính, LOW nếu không chắc>
             }
@@ -133,40 +104,28 @@ class GeminiService(
     }
 
     private fun parseReceiptJson(raw: String): ParseReceiptResponse {
-        // Strip possible markdown code fences
-        val cleaned = raw
-            .replace("```json", "")
-            .replace("```", "")
-            .trim()
-
+        val cleaned = raw.replace("```json", "").replace("```", "").trim()
         return try {
-            gson.fromJson(cleaned, ParseReceiptResponse::class.java)
+            mapper.readValue<ParseReceiptResponse>(cleaned)
         } catch (_: Exception) {
-            ParseReceiptResponse(
-                amount = null, type = "EXPENSE",
-                categoryHint = null, note = null,
-                date = null, confidence = "LOW"
-            )
+            ParseReceiptResponse(amount = null, type = "EXPENSE", categoryHint = null,
+                note = null, date = null, confidence = "LOW")
         }
     }
 
     // ── Stubs (no API key) ────────────────────────────────────────────────────
 
-    private fun stubChatReply(message: String): String {
-        return when {
-            message.contains("chi") || message.contains("tiêu") ->
-                "📊 Bạn đã chi khoảng 1,200,000đ tháng này. Hãy cài đặt GEMINI_API_KEY để nhận phân tích chi tiết hơn!"
-            message.contains("tiết kiệm") ->
-                "💰 Mẹo tiết kiệm: lên ngân sách hàng tháng và theo dõi từng danh mục. Cài GEMINI_API_KEY để dùng AI thật!"
-            else ->
-                "🤖 AI chưa được cấu hình. Hãy thêm GEMINI_API_KEY vào biến môi trường server để dùng chatbot thật."
-        }
+    private fun stubChatReply(message: String) = when {
+        message.contains("chi") || message.contains("tiêu") ->
+            "📊 Bạn đã chi khoảng 1,200,000đ tháng này. Hãy cài đặt GEMINI_API_KEY để nhận phân tích chi tiết hơn!"
+        message.contains("tiết kiệm") ->
+            "💰 Mẹo tiết kiệm: lên ngân sách hàng tháng và theo dõi từng danh mục. Cài GEMINI_API_KEY để dùng AI thật!"
+        else ->
+            "🤖 AI chưa được cấu hình. Hãy thêm GEMINI_API_KEY vào biến môi trường server để dùng chatbot thật."
     }
 
     private fun stubReceiptParse(ocrText: String) = ParseReceiptResponse(
-        amount = null, type = "EXPENSE",
-        categoryHint = "Other",
-        note = ocrText.take(60).trim(),
-        date = null, confidence = "LOW"
+        amount = null, type = "EXPENSE", categoryHint = "Other",
+        note = ocrText.take(60).trim(), date = null, confidence = "LOW"
     )
 }

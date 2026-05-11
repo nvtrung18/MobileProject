@@ -6,8 +6,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
+import org.slf4j.LoggerFactory
+
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    private val log = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
 
     @ExceptionHandler(ResourceNotFoundException::class)
     fun handleNotFound(ex: ResourceNotFoundException): ResponseEntity<ApiResponse<Nothing>> =
@@ -40,6 +44,8 @@ class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception::class)
-    fun handleGeneral(ex: Exception): ResponseEntity<ApiResponse<Nothing>> =
-        ResponseEntity.status(500).body(ApiResponse.error("Internal server error"))
+    fun handleGeneral(ex: Exception): ResponseEntity<ApiResponse<Nothing>> {
+        log.error("Unhandled exception: ${ex.javaClass.simpleName} — ${ex.message}", ex)
+        return ResponseEntity.status(500).body(ApiResponse.error("Internal server error"))
+    }
 }
