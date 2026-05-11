@@ -9,6 +9,6 @@ data class CategoryEntity(
     val id: String,
     val name: String,
     val emoji: String,
-    val colorValue: ULong, // Store Color.value directly
+    val colorValue: Long, // Store Color.value directly as Long
     val isExpense: Boolean
 )

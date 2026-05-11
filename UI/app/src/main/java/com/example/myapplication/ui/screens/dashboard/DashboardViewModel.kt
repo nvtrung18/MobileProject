@@ -45,7 +45,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                         id = it.id,
                         name = it.name,
                         emoji = it.emoji,
-                        colorValue = it.color.value,
+                        colorValue = it.color.value.toLong(),
                         isExpense = it.isExpense
                     )
                 }

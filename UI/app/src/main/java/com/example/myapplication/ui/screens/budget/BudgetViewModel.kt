@@ -40,7 +40,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
                         id = categoryEntity?.id ?: b.categoryId,
                         name = categoryEntity?.name ?: "Khác",
                         emoji = categoryEntity?.emoji ?: "📌",
-                        color = categoryEntity?.let { Color(it.colorValue) } ?: CatOther,
+                        color = categoryEntity?.let { Color(it.colorValue.toULong()) } ?: CatOther,
                         isExpense = true
                     ),
                     initialAmount = b.amount,

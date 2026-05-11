@@ -130,7 +130,7 @@ fun DashboardScreen(
                             id = category?.id ?: "1",
                             name = category?.name ?: "Khác",
                             emoji = category?.emoji ?: "📌",
-                            color = category?.let { Color(it.colorValue) } ?: CatOther,
+                            color = category?.let { Color(it.colorValue.toULong()) } ?: CatOther,
                             isExpense = category?.isExpense ?: true
                         ),
                         amount = tx.amount,
