@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
@@ -17,7 +18,9 @@ import com.example.myapplication.ui.screens.chatbot.ChatbotScreen
 import com.example.myapplication.ui.screens.dashboard.DashboardScreen
 import com.example.myapplication.ui.screens.notification.NotificationScreen
 import com.example.myapplication.ui.screens.report.ReportScreen
+import com.example.myapplication.ui.screens.saving.SavingGoalDetailScreen
 import com.example.myapplication.ui.screens.saving.SavingGoalScreen
+import com.example.myapplication.ui.screens.saving.SavingsGoalViewModel
 import com.example.myapplication.ui.screens.scanner.ScannerScreen
 import com.example.myapplication.ui.screens.settings.ChangePasswordScreen
 import com.example.myapplication.ui.screens.settings.EditProfileScreen
@@ -120,7 +123,25 @@ fun AppNavigation(navController: NavHostController) {
                 }
 
                 composable("saving") {
-                    SavingGoalScreen(onBack = { navController.popBackStack() })
+                    val vm: SavingsGoalViewModel = viewModel(navController.getBackStackEntry("dashboard")) // Share with dashboard or root
+                    SavingGoalScreen(
+                        onBack = { navController.popBackStack() },
+                        onNavigateToDetail = { id -> navController.navigate("saving/detail/$id") },
+                        viewModel = vm
+                    )
+                }
+
+                composable(
+                    route = "saving/detail/{goalId}",
+                    arguments = listOf(navArgument("goalId") { type = NavType.LongType })
+                ) { backStack ->
+                    val id = backStack.arguments?.getLong("goalId") ?: 0L
+                    val vm: SavingsGoalViewModel = viewModel(navController.getBackStackEntry("dashboard"))
+                    SavingGoalDetailScreen(
+                        goalId = id,
+                        onBack = { navController.popBackStack() },
+                        viewModel = vm
+                    )
                 }
 
                 composable("settings") {

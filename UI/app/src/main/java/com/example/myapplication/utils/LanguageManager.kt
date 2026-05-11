@@ -60,7 +60,14 @@ object L {
         "no_account" to "Chưa có tài khoản? ",
         "register_now" to "Đăng ký ngay",
         "app_motto" to "Chi Tiêu Thông Minh",
-        "app_desc" to "Quản lý tài chính cá nhân toàn diện"
+        "app_desc" to "Quản lý tài chính cá nhân toàn diện",
+        "week" to "Tuần",
+        "month" to "Tháng",
+        "year" to "Năm",
+        "final_balance" to "Số dư cuối kỳ",
+        "trend" to "Xu hướng chi tiêu",
+        "export" to "Xuất báo cáo",
+        "no_data" to "Chưa có dữ liệu"
     )
 
     private val en = mapOf(
@@ -117,7 +124,14 @@ object L {
         "no_account" to "Don't have an account? ",
         "register_now" to "Register now",
         "app_motto" to "Smart Spending",
-        "app_desc" to "Comprehensive personal finance management"
+        "app_desc" to "Comprehensive personal finance management",
+        "week" to "Week",
+        "month" to "Month",
+        "year" to "Year",
+        "final_balance" to "Closing Balance",
+        "trend" to "Spending Trend",
+        "export" to "Export Report",
+        "no_data" to "No data available"
     )
 
     @Composable

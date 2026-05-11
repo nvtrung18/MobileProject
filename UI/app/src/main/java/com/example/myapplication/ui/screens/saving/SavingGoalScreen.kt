@@ -37,11 +37,11 @@ private val savingPresetsData = listOf(
 @Composable
 fun SavingGoalScreen(
     onBack: () -> Unit = {},
+    onNavigateToDetail: (Long) -> Unit = {},
     viewModel: SavingsGoalViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showAddDialog   by remember { mutableStateOf(false) }
-    var selectedGoal    by remember { mutableStateOf<SavingsGoalResponse?>(null) }
     
     // Get currency setting
     val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
@@ -75,7 +75,7 @@ fun SavingGoalScreen(
                     }
                 } else {
                     items(uiState.goals, key = { it.id }) { goal ->
-                        SavingGoalCard(goal = goal, currency = currency, onClick = { selectedGoal = goal })
+                        SavingGoalCard(goal = goal, currency = currency, onClick = { onNavigateToDetail(goal.id) })
                     }
                 }
                 item { Spacer(Modifier.height(80.dp)) }
@@ -90,22 +90,6 @@ fun SavingGoalScreen(
             onConfirm = { name, target, deadline ->
                 viewModel.create(name, target, deadline)
                 showAddDialog = false
-            }
-        )
-    }
-
-    selectedGoal?.let { goal ->
-        EditSavingGoalDialog(
-            goal = goal,
-            currency = currency,
-            onDismiss = { selectedGoal = null },
-            onContribute = { amount ->
-                viewModel.contribute(goal.id, amount)
-                selectedGoal = null
-            },
-            onDelete = {
-                viewModel.delete(goal.id)
-                selectedGoal = null
             }
         )
     }
@@ -259,47 +243,3 @@ private fun AddSavingGoalDialog(
         }
     }
 }
-
-@Composable
-private fun EditSavingGoalDialog(
-    goal: SavingsGoalResponse,
-    currency: String,
-    onDismiss: () -> Unit,
-    onContribute: (Double) -> Unit,
-    onDelete: () -> Unit
-) {
-    var inputAmount by remember { mutableStateOf("") }
-    val progress = (goal.progressPercent).toInt()
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(16.dp)) {
-            Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("🎯", fontSize = 32.sp)
-                    Column {
-                        Text(goal.name, style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface))
-                        Text("${formatAmountFull(goal.savedAmount.toLong(), currency)} / ${formatAmountFull(goal.targetAmount.toLong(), currency)}", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    }
-                }
-                LinearProgressIndicator(
-                    progress = { (goal.progressPercent / 100).toFloat().coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
-                    color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-                )
-                Text("$progress% hoàn thành", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-
-                Text("Nạp thêm tiền ($currency)", style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                AppTextField(value = inputAmount, onValueChange = { inputAmount = it.filter { c -> c.isDigit() } }, placeholder = "Số tiền", leadingIcon = Icons.Default.AttachMoney, keyboardType = KeyboardType.Number)
-
-                PrimaryButton(
-                    text = "➕ ${L.s("income")}",
-                    onClick = {
-                        val amt = inputAmount.toDoubleOrNull() ?: 0.0
-                        if (amt > 0) onContribute(amt)
-                    }
-                )
-                OutlineButton(text = "🗑 ${L.s("delete")}", onClick = onDelete, color = Expense)
-            }
-        }
-    }
-}
