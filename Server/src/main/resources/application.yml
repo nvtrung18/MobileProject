@@ -37,3 +37,6 @@ logging:
   level:
     com.d2s.emoney: DEBUG
     org.flywaydb: INFO
+
+gemini:
+  api-key: ${GEMINI_API_KEY:}
