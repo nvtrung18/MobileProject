@@ -1,6 +1,7 @@
 package com.example.myapplication.data
 
 import android.content.Context
+import com.example.myapplication.data.local.SettingsDataStore
 import com.example.myapplication.data.local.TokenDataStore
 import com.example.myapplication.data.network.RetrofitClient
 import com.example.myapplication.data.repository.*
@@ -12,6 +13,7 @@ import com.example.myapplication.data.repository.*
 object AppDependencies {
 
     private lateinit var tokenStore: TokenDataStore
+    private lateinit var settingsStore: SettingsDataStore
 
     val authRepository       get() = AuthRepository(RetrofitClient.apiService, tokenStore)
     val transactionRepository get() = TransactionRepository(RetrofitClient.apiService)
@@ -21,11 +23,14 @@ object AppDependencies {
     val categoryRepository    get() = CategoryRepository(RetrofitClient.apiService)
     val notificationRepository get() = NotificationRepository(RetrofitClient.apiService)
     val aiRepository           get() = AiRepository()
-
+    
     fun init(context: Context) {
         tokenStore = TokenDataStore(context)
+        settingsStore = SettingsDataStore(context)
         RetrofitClient.tokenStore = tokenStore  // wire auth interceptor
     }
 
     fun getTokenStore() = tokenStore
+    fun getSettingsStore() = settingsStore
 }
+

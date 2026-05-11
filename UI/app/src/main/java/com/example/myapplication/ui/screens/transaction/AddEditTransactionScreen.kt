@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -25,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.data.network.model.CategoryResponse
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.utils.L
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -55,6 +57,10 @@ fun AddEditTransactionScreen(
     var errorBanner     by remember { mutableStateOf<String?>(null) }
 
     val isLoading = uiState is AddEditUiState.Loading
+    
+    // Get currency setting
+    val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
+    val currency by settingsStore.currency.collectAsState(initial = "VND")
 
     // ── Load existing transaction for edit ────────────────────────────────────
     LaunchedEffect(txId) {
@@ -105,7 +111,7 @@ fun AddEditTransactionScreen(
                 }
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -136,16 +142,17 @@ fun AddEditTransactionScreen(
                 amount = amount,
                 onAmountChange = { amount = it.filter { c -> c.isDigit() }; amountError = "" },
                 isExpense = isExpense,
+                currency = currency,
                 error = amountError
             )
 
             // ── Category selector ─────────────────────────────────────────────
             AppCard {
-                Text("Chọn danh mục", style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary))
+                Text(L.s("category"), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 Spacer(Modifier.height(12.dp))
                 if (categories.isEmpty()) {
                     Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Primary, modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                     }
                 } else {
                     LazyVerticalGrid(
@@ -171,27 +178,27 @@ fun AddEditTransactionScreen(
                     AppTextField(
                         value = note,
                         onValueChange = { note = it },
-                        placeholder = "Nhập ghi chú...",
+                        placeholder = L.s("note"),
                         leadingIcon = Icons.Default.Notes,
                         singleLine = false
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(SurfaceVariant)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .clickable { showDatePicker = true }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                             Column {
-                                Text("Ngày giao dịch", style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary))
-                                Text(dateFormatted, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+                                Text(L.s("date"), style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                                Text(dateFormatted, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface))
                             }
                         }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextSecondary)
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -202,7 +209,7 @@ fun AddEditTransactionScreen(
             if (isEdit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PrimaryButton(
-                        text = "Lưu",
+                        text = L.s("save"),
                         onClick = {
                             validateAmount(amount).also { amountError = it }.let { err ->
                                 if (err.isEmpty()) viewModel.save(
@@ -219,7 +226,7 @@ fun AddEditTransactionScreen(
                         isLoading = isLoading
                     )
                     OutlineButton(
-                        text = "Xóa",
+                        text = L.s("delete"),
                         onClick = { showDeleteDialog = true },
                         modifier = Modifier.weight(1f),
                         color = Expense
@@ -227,7 +234,7 @@ fun AddEditTransactionScreen(
                 }
             } else {
                 PrimaryButton(
-                    text = "Lưu giao dịch",
+                    text = L.s("save"),
                     onClick = {
                         validateAmount(amount).also { amountError = it }.let { err ->
                             if (err.isEmpty()) viewModel.save(
@@ -265,7 +272,7 @@ fun AddEditTransactionScreen(
                     showDatePicker = false
                 }) { Text("Chọn") }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Hủy") } }
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(L.s("cancel")) } }
         ) {
             DatePicker(state = dpState)
         }
@@ -276,8 +283,8 @@ fun AddEditTransactionScreen(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             icon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = Expense, modifier = Modifier.size(32.dp)) },
-            title = { Text("Xóa giao dịch?", style = MaterialTheme.typography.headlineSmall) },
-            text = { Text("Bạn không thể hoàn tác hành động này.", style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)) },
+            title = { Text("Xóa giao dịch?", style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface)) },
+            text = { Text("Bạn không thể hoàn tác hành động này.", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteDialog = false
@@ -286,9 +293,9 @@ fun AddEditTransactionScreen(
                     Text("Xóa", color = Expense, fontWeight = FontWeight.SemiBold)
                 }
             },
-            dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Hủy") } },
+            dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text(L.s("cancel")) } },
             shape = RoundedCornerShape(24.dp),
-            containerColor = Surface
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
 }
@@ -305,9 +312,9 @@ private fun validateAmount(amount: String): String = when {
 
 @Composable
 private fun TypeToggle(isExpense: Boolean, onToggle: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(SurfaceVariant).padding(4.dp)) {
-        TypeTab("Chi tiêu", isExpense,  Expense, { onToggle(true)  }, Modifier.weight(1f))
-        TypeTab("Thu nhập", !isExpense, Income,  { onToggle(false) }, Modifier.weight(1f))
+    Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp)) {
+        TypeTab(L.s("expense"), isExpense,  Expense, { onToggle(true)  }, Modifier.weight(1f))
+        TypeTab(L.s("income"), !isExpense, Income,  { onToggle(false) }, Modifier.weight(1f))
     }
 }
 
@@ -318,58 +325,156 @@ private fun TypeTab(text: String, isSelected: Boolean, color: Color, onClick: ()
             .clickable(onClick = onClick).padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = if (isSelected) Color.White else TextSecondary))
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant))
     }
 }
 
 @Composable
-private fun AmountInputSection(amount: String, onAmountChange: (String) -> Unit, isExpense: Boolean, error: String) {
-    AppCard(backgroundColor = if (isExpense) ExpenseLight else IncomeLight) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Số tiền", style = MaterialTheme.typography.labelMedium.copy(color = if (isExpense) Expense else Income))
+private fun AmountInputSection(amount: String, onAmountChange: (String) -> Unit, isExpense: Boolean, currency: String, error: String) {
+    val accentColor = if (isExpense) Expense else Income
+    val bgColor     = if (isExpense) Expense.copy(alpha = 0.08f) else Income.copy(alpha = 0.08f)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = bgColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Label
             Text(
-                text = if (amount.isNotEmpty()) formatVNDFull(amount.toLongOrNull() ?: 0) else "0 đ",
-                style = MaterialTheme.typography.displaySmall.copy(color = if (isExpense) Expense else Income, fontWeight = FontWeight.Bold),
+                text = "Số tiền",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = accentColor,
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
+
+            // Large amount display
+            Text(
+                text = if (amount.isNotEmpty() && amount.toLongOrNull() != null && amount.toLong() > 0)
+                    formatAmountFull(amount.toLong(), currency)
+                else "0 $currency",
+                style = MaterialTheme.typography.displaySmall.copy(
+                    color = accentColor,
+                    fontWeight = FontWeight.ExtraBold
+                ),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+
+            // Divider
+            Divider(
+                color = accentColor.copy(alpha = 0.2f),
+                thickness = 1.dp,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Text input - no border, just clean
+            BasicTextField(
                 value = amount,
                 onValueChange = onAmountChange,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Nhập số tiền...", color = TextHint) },
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                isError = error.isNotEmpty(),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor   = if (isExpense) Expense else Income,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedContainerColor   = Color.White.copy(alpha = 0.7f),
-                    unfocusedContainerColor = Color.White.copy(alpha = 0.5f)
+                textStyle = MaterialTheme.typography.titleLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Medium
                 ),
-                suffix = { Text("đ", style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)) }
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = KeyboardType.Number
+                ),
+                singleLine = true,
+                decorationBox = { innerTextField ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (amount.isEmpty()) {
+                            Text(
+                                text = "Nhập số tiền...",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                    textAlign = TextAlign.Center
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            innerTextField()
+                            if (amount.isNotEmpty()) {
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = currency,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = FontWeight.Normal
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
             )
-            if (error.isNotEmpty()) Text(error, style = MaterialTheme.typography.bodySmall, color = Expense)
+
+            if (error.isNotEmpty()) {
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Expense,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
+
 
 @Composable
 private fun CategoryGridItem(category: CategoryResponse, isSelected: Boolean, onClick: () -> Unit) {
     // Map category name to an emoji for visual display
     val emoji = when {
-        category.name.contains("Ăn")      -> "🍜"
-        category.name.contains("Nhà")     -> "🏠"
-        category.name.contains("Xe") || category.name.contains("Đi") -> "🚗"
-        category.name.contains("Mua")     -> "🛍️"
-        category.name.contains("Y tế")    -> "🏥"
-        category.name.contains("Giải")    -> "🎮"
-        category.name.contains("Lương") || category.name.contains("Thu") -> "💰"
-        category.name.contains("Hóa đơn") || category.name.contains("Điện") -> "💡"
+        // Vietnamese names
+        category.name.contains("Ăn")        -> "🍜"
+        category.name.contains("Đi lại")    || category.name.contains("Xe") -> "🚗"
+        category.name.contains("Mua sắm")   -> "🛍️"
+        category.name.contains("Nhà")       -> "🏠"
+        category.name.contains("Lương")     || category.name.contains("Thu nhập") -> "💰"
+        category.name.contains("Hóa đơn")   || category.name.contains("Điện") -> "💡"
+        category.name.contains("Y tế")      -> "🏥"
+        category.name.contains("Giải trí")  -> "🎮"
+        category.name.contains("Giáo dục")  -> "📚"
+        category.name.contains("Tiết kiệm") -> "🏷️"
+        category.name.contains("Quà")       -> "🎁"
+        category.name.contains("Đầu tư")    -> "📈"
+        category.name.contains("Khác")      -> "📌"
+        // English names (from API) - case insensitive
+        category.name.contains("Food", ignoreCase = true)  || category.name.contains("Drink", ignoreCase = true) || category.name.contains("Dining", ignoreCase = true) -> "🍜"
+        category.name.contains("Transport", ignoreCase = true) || category.name.contains("Travel", ignoreCase = true) -> "🚗"
+        category.name.contains("Shopping", ignoreCase = true)   -> "🛍️"
+        category.name.contains("Housing", ignoreCase = true)    || category.name.contains("Rent", ignoreCase = true) || category.name.contains("Home", ignoreCase = true) -> "🏠"
+        category.name.contains("Salary", ignoreCase = true)     || category.name.contains("Income", ignoreCase = true) -> "💰"
+        category.name.contains("Bill", ignoreCase = true)       || category.name.contains("Utilit", ignoreCase = true) || category.name.contains("Electric", ignoreCase = true) -> "💡"
+        category.name.contains("Health", ignoreCase = true)     || category.name.contains("Medical", ignoreCase = true) -> "🏥"
+        category.name.contains("Entertainment", ignoreCase = true) -> "🎮"
+        category.name.contains("Education", ignoreCase = true)  -> "📚"
+        category.name.contains("Freelance", ignoreCase = true)  -> "💼"
+        category.name.contains("Investment", ignoreCase = true) || category.name.contains("Invest", ignoreCase = true) -> "📈"
+        category.name.contains("Gift", ignoreCase = true)       -> "🎁"
+        category.name.contains("Saving", ignoreCase = true)     -> "🏷️"
+        category.name.contains("Other", ignoreCase = true)      -> "📌"
         else -> "📂"
     }
-    val catColor = if (isSelected) Primary else Primary.copy(alpha = 0.1f)
+    val catColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
 
     Column(
         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(catColor)
@@ -381,10 +486,10 @@ private fun CategoryGridItem(category: CategoryResponse, isSelected: Boolean, on
         Text(
             text = category.name,
             style = MaterialTheme.typography.labelSmall.copy(
-                color = if (isSelected) Color.White else Primary,
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Medium
             ),
             maxLines = 1
         )
     }
-}
+}

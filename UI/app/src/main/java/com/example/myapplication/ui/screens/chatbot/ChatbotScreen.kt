@@ -74,12 +74,15 @@ fun ChatbotScreen(
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
     }
+    
+    val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
+    val currency by settingsStore.currency.collectAsState(initial = "VND")
 
     Scaffold(
         topBar = {
             ChatTopBar(onBack = onBack)
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -99,7 +102,7 @@ fun ChatbotScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Bạn có thể hỏi mình:",
-                                style = MaterialTheme.typography.labelMedium.copy(color = TextSecondary),
+                                style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                                 modifier = Modifier.padding(start = 4.dp)
                             )
                             quickPrompts.chunked(2).forEach { row ->
@@ -128,6 +131,7 @@ fun ChatbotScreen(
                             BotBubble(message = msg)
                             TransactionSuggestionCard(
                                 suggestion = suggestion,
+                                currency = currency,
                                 onConfirm = { viewModel.confirmSuggestion() },
                                 onCancel  = { viewModel.dismissSuggestion() }
                             )
@@ -204,13 +208,13 @@ private fun ChatTopBar(onBack: () -> Unit) {
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Primary, PrimaryLight))),
+                        .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer))),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("🤖", fontSize = 20.sp)
                 }
                 Column {
-                    Text("AI Hỗ trợ", style = MaterialTheme.typography.titleMedium)
+                    Text("AI Hỗ trợ", style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -223,13 +227,13 @@ private fun ChatTopBar(onBack: () -> Unit) {
         },
         navigationIcon = {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.Close, contentDescription = "Đóng", tint = TextPrimary)
+                Icon(Icons.Default.Close, contentDescription = "Đóng", tint = MaterialTheme.colorScheme.onSurface)
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Surface),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
         actions = {
             IconButton(onClick = {}) {
-                Icon(Icons.Default.MoreVert, contentDescription = null, tint = TextSecondary)
+                Icon(Icons.Default.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
@@ -249,17 +253,17 @@ private fun UserBubble(message: ChatMessage) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
-                    .background(Primary)
+                    .background(MaterialTheme.colorScheme.primary)
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Text(
                     text = message.content,
-                    style = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onPrimary)
                 )
             }
             Text(
                 text = message.timestamp,
-                style = MaterialTheme.typography.labelSmall
+                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
         }
     }
@@ -276,7 +280,7 @@ private fun BotBubble(message: ChatMessage) {
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Primary, PrimaryLight))),
+                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer))),
             contentAlignment = Alignment.Center
         ) {
             Text("🤖", fontSize = 16.sp)
@@ -289,18 +293,18 @@ private fun BotBubble(message: ChatMessage) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
-                    .background(Surface)
-                    .border(1.dp, BorderLight, RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Text(
                     text = message.content,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
                 )
             }
             Text(
                 text = message.timestamp,
-                style = MaterialTheme.typography.labelSmall
+                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
         }
     }
@@ -309,6 +313,7 @@ private fun BotBubble(message: ChatMessage) {
 @Composable
 private fun TransactionSuggestionCard(
     suggestion: TransactionSuggestion,
+    currency: String,
     onConfirm: () -> Unit,
     onCancel: () -> Unit
 ) {
@@ -316,10 +321,10 @@ private fun TransactionSuggestionCard(
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
         Spacer(Modifier.width(40.dp))
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = PrimaryContainer),
-            border = BorderStroke(1.dp, Primary.copy(alpha = 0.3f))
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -327,7 +332,7 @@ private fun TransactionSuggestionCard(
             ) {
                 Text(
                     text = "Giao dịch được đề xuất",
-                    style = MaterialTheme.typography.titleSmall.copy(color = Primary)
+                    style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.primary)
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -344,12 +349,12 @@ private fun TransactionSuggestionCard(
                         Text(text = suggestion.category.emoji, fontSize = 20.sp)
                     }
                     Column {
-                        Text(suggestion.category.name, style = MaterialTheme.typography.titleSmall)
-                        Text(suggestion.note, style = MaterialTheme.typography.bodySmall)
+                        Text(suggestion.category.name, style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface))
+                        Text(suggestion.note, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = "-${formatVNDFull(suggestion.amount)}",
+                        text = "-${formatAmountFull(suggestion.amount, currency)}",
                         style = MaterialTheme.typography.titleSmall.copy(color = Expense, fontWeight = FontWeight.Bold)
                     )
                 }
@@ -359,11 +364,11 @@ private fun TransactionSuggestionCard(
                         onClick = onConfirm,
                         modifier = Modifier.weight(1f).height(40.dp),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.White)
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary)
                         Spacer(Modifier.width(4.dp))
-                        Text("Thêm giao dịch", style = MaterialTheme.typography.labelMedium.copy(color = Color.White))
+                        Text("Thêm giao dịch", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onPrimary))
                     }
                 }
             }
@@ -382,7 +387,7 @@ private fun TypingIndicator() {
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Primary, PrimaryLight))),
+                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer))),
             contentAlignment = Alignment.Center
         ) {
             Text("🤖", fontSize = 16.sp)
@@ -391,13 +396,13 @@ private fun TypingIndicator() {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
-                .background(Surface)
-                .border(1.dp, BorderLight, RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 repeat(3) { i ->
-                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(TextSecondary))
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)))
                 }
             }
         }
@@ -412,7 +417,7 @@ private fun ChatInputBar(
 ) {
     Surface(
         shadowElevation = 8.dp,
-        color = Surface
+        color = MaterialTheme.colorScheme.surface
     ) {
         Row(
             modifier = Modifier
@@ -425,28 +430,29 @@ private fun ChatInputBar(
                 value = text,
                 onValueChange = onTextChange,
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("Nhập tin nhắn...", color = TextHint) },
+                placeholder = { Text("Nhập tin nhắn...", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
                 maxLines = 4,
                 shape = RoundedCornerShape(20.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Primary,
-                    unfocusedBorderColor = BorderLight,
-                    focusedContainerColor = SurfaceVariant,
-                    unfocusedContainerColor = SurfaceVariant
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    cursorColor = MaterialTheme.colorScheme.primary
                 )
             )
             Box(
                 modifier = Modifier
                     .size(50.dp)
                     .clip(CircleShape)
-                    .background(if (text.isNotEmpty()) Primary else BorderLight)
+                    .background(if (text.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     .clickable(enabled = text.isNotEmpty(), onClick = onSend),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Send,
                     contentDescription = "Gửi",
-                    tint = Color.White,
+                    tint = if (text.isNotEmpty()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -463,16 +469,16 @@ private fun QuickPromptChip(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(Surface)
-            .border(1.dp, BorderLight, RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium.copy(color = TextPrimary),
+            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface),
             maxLines = 2
         )
     }
-}
+}

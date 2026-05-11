@@ -19,6 +19,8 @@ import com.example.myapplication.ui.screens.notification.NotificationScreen
 import com.example.myapplication.ui.screens.report.ReportScreen
 import com.example.myapplication.ui.screens.saving.SavingGoalScreen
 import com.example.myapplication.ui.screens.scanner.ScannerScreen
+import com.example.myapplication.ui.screens.settings.ChangePasswordScreen
+import com.example.myapplication.ui.screens.settings.EditProfileScreen
 import com.example.myapplication.ui.screens.settings.SettingsScreen
 import com.example.myapplication.ui.screens.transaction.AddEditTransactionScreen
 import com.example.myapplication.ui.screens.transaction.TransactionHistoryScreen
@@ -128,9 +130,20 @@ fun AppNavigation(navController: NavHostController) {
                             navController.navigate("login") {
                                 popUpTo(0) { inclusive = true }
                             }
-                        }
+                        },
+                        onNavigateToProfile = { navController.navigate("settings/profile") },
+                        onNavigateToPassword = { navController.navigate("settings/password") }
                     )
                 }
+
+                composable("settings/profile") {
+                    EditProfileScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable("settings/password") {
+                    ChangePasswordScreen(onBack = { navController.popBackStack() })
+                }
+
 
                 // ── Transactions ──────────────────────────────────────────────
                 composable("transaction/add") {

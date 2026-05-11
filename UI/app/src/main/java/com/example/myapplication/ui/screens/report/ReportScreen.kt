@@ -39,6 +39,10 @@ fun ReportScreen(
     var showExportDialog by remember { mutableStateOf(false) }
 
     val periods = listOf("Tuần", "Tháng", "Năm")
+    
+    // Get currency setting
+    val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
+    val currency by settingsStore.currency.collectAsState(initial = "VND")
 
     val totalIncome  = uiState.totalIncome
     val totalExpense = uiState.totalExpense
@@ -53,12 +57,12 @@ fun ReportScreen(
                 onBackClick = onBack,
                 actions = {
                     IconButton(onClick = { showExportDialog = true }) {
-                        Icon(Icons.Default.FileDownload, contentDescription = "Xuất file", tint = Primary)
+                        Icon(Icons.Default.FileDownload, contentDescription = "Xuất file", tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -71,7 +75,7 @@ fun ReportScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SurfaceVariant)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(4.dp)
                 ) {
                     periods.forEachIndexed { index, period ->
@@ -79,7 +83,7 @@ fun ReportScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(11.dp))
-                                .background(if (selectedPeriod == index) Primary else Color.Transparent)
+                                .background(if (selectedPeriod == index) MaterialTheme.colorScheme.primary else Color.Transparent)
                                 .clickable { selectedPeriod = index }
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center
@@ -87,7 +91,7 @@ fun ReportScreen(
                             Text(
                                 text = period,
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    color = if (selectedPeriod == index) Color.White else TextSecondary
+                                    color = if (selectedPeriod == index) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -98,23 +102,23 @@ fun ReportScreen(
             // ── Summary cards ─────────────────────────────────────────────────
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SummaryReportCard("Thu nhập", totalIncome.toLong(), Income, "📈", modifier = Modifier.weight(1f))
-                    SummaryReportCard("Chi tiêu", totalExpense.toLong(), Expense, "📉", modifier = Modifier.weight(1f))
+                    SummaryReportCard("Thu nhập", totalIncome.toLong(), Income, "📈", currency, modifier = Modifier.weight(1f))
+                    SummaryReportCard("Chi tiêu", totalExpense.toLong(), Expense, "📉", currency, modifier = Modifier.weight(1f))
                 }
             }
 
             // Balance
             item {
-                AppCard(backgroundColor = PrimaryContainer) {
+                AppCard(backgroundColor = MaterialTheme.colorScheme.primaryContainer) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column {
-                            Text("Số dư cuối kỳ", style = MaterialTheme.typography.bodyMedium.copy(color = Primary))
+                            Text("Số dư cuối kỳ", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.primary))
                             Text(
-                                text = formatVNDFull(balance.toLong()),
+                                text = formatAmountFull(balance.toLong(), currency),
                                 style = MaterialTheme.typography.headlineMedium.copy(color = if (balance >= 0) Income else Expense, fontWeight = FontWeight.Bold)
                             )
                         }
-                        Text(if (balance >= 0) "✅ Tốt" else "⚠️ Cẩn thận", style = MaterialTheme.typography.labelLarge, fontSize = 14.sp)
+                        Text(if (balance >= 0) "✅ Tốt" else "⚠️ Cẩn thận", style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), fontSize = 14.sp)
                     }
                 }
             }
@@ -123,7 +127,7 @@ fun ReportScreen(
             item {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Chi tiêu theo ngày", style = MaterialTheme.typography.titleMedium)
+                        Text("Chi tiêu theo ngày", style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface))
                         SimpleBarChart()
                     }
                 }
@@ -136,16 +140,17 @@ fun ReportScreen(
                         SectionHeader(title = "Theo danh mục")
                         if (uiState.isLoading) {
                             Box(Modifier.fillMaxWidth().height(60.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = Primary, modifier = Modifier.size(24.dp))
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             }
                         } else if (breakdown.isEmpty()) {
-                            Text("Chưa có dữ liệu", style = MaterialTheme.typography.bodySmall.copy(color = TextSecondary))
+                            Text("Chưa có dữ liệu", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                         } else {
                             breakdown.forEach { cat ->
                                 CategoryBreakdownRow(
                                     name       = cat.categoryName,
                                     amount     = cat.total.toLong(),
-                                    percentage = (cat.total / totalBreakdown).toFloat()
+                                    percentage = (cat.total / totalBreakdown).toFloat(),
+                                    currency   = currency
                                 )
                             }
                         }
@@ -173,7 +178,7 @@ fun ReportScreen(
 }
 
 @Composable
-private fun SummaryReportCard(label: String, amount: Long, color: Color, emoji: String, modifier: Modifier = Modifier) {
+private fun SummaryReportCard(label: String, amount: Long, color: Color, emoji: String, currency: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -189,7 +194,7 @@ private fun SummaryReportCard(label: String, amount: Long, color: Color, emoji: 
                 Text(text = label, style = MaterialTheme.typography.labelMedium.copy(color = color))
             }
             Text(
-                text = formatVND(amount),
+                text = formatAmount(amount, currency),
                 style = MaterialTheme.typography.titleLarge.copy(
                     color = color,
                     fontWeight = FontWeight.Bold
@@ -225,32 +230,32 @@ private fun SimpleBarChart() {
                         .fillMaxHeight(values[index])
                         .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                         .background(
-                            if (values[index] == values.max()) Primary
-                            else Primary.copy(alpha = 0.4f)
+                            if (values[index] == values.max()) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
                         )
                 )
                 Spacer(Modifier.height(6.dp))
-                Text(text = day, style = MaterialTheme.typography.labelSmall)
+                Text(text = day, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
             }
         }
     }
 }
 
 @Composable
-private fun CategoryBreakdownRow(name: String, amount: Long, percentage: Float) {
+private fun CategoryBreakdownRow(name: String, amount: Long, percentage: Float, currency: String) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(text = name, style = MaterialTheme.typography.bodyMedium)
+            Text(text = name, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "${(percentage * 100).toInt()}%", style = MaterialTheme.typography.labelMedium.copy(color = TextSecondary))
-                Text(text = formatVND(amount), style = MaterialTheme.typography.titleSmall.copy(color = Expense, fontWeight = FontWeight.SemiBold))
+                Text(text = "${(percentage * 100).toInt()}%", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                Text(text = formatAmount(amount, currency), style = MaterialTheme.typography.titleSmall.copy(color = Expense, fontWeight = FontWeight.SemiBold))
             }
         }
         LinearProgressIndicator(
             progress = { percentage.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-            color = Primary,
-            trackColor = BorderLight
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
         )
     }
 }
@@ -270,7 +275,7 @@ private fun ExportDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     "Chọn định dạng file bạn muốn xuất:",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 ExportOption(
                     emoji = "📊",
@@ -293,7 +298,7 @@ private fun ExportDialog(
             TextButton(onClick = onDismiss) { Text("Huỷ") }
         },
         shape = RoundedCornerShape(24.dp),
-        containerColor = Surface
+        containerColor = MaterialTheme.colorScheme.surface
     )
 }
 
@@ -318,9 +323,9 @@ private fun ExportOption(
         Text(text = emoji, fontSize = 24.sp)
         Column {
             Text(text = label, style = MaterialTheme.typography.titleSmall.copy(color = color))
-            Text(text = subtitle, style = MaterialTheme.typography.bodySmall)
+            Text(text = subtitle, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
         }
         Spacer(Modifier.weight(1f))
         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = color)
     }
-}
+}

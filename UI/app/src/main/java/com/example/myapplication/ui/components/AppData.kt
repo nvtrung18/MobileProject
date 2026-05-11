@@ -41,21 +41,28 @@ val savingPresets = listOf(
     SavingPreset("học tập", "🎓")
 )
 
-// Format tiền Việt Nam
-fun formatVND(amount: Long): String {
+// Format tiền tệ linh hoạt
+fun formatAmount(amountVnd: Long, currency: String = "VND"): String {
+    val rate = 25000.0
+    val converted = if (currency == "USD") amountVnd / rate else amountVnd.toDouble()
+    val symbol = if (currency == "USD") "$" else "₫"
+    val amt = converted.toLong()
     return when {
-        amount >= 1_000_000_000 -> "${amount / 1_000_000_000}B đ"
-        amount >= 1_000_000 -> {
-            val m = amount / 1_000_000
-            val r = (amount % 1_000_000) / 100_000
-            if (r > 0) "${m}.${r}M đ" else "${m}M đ"
-        }
-        amount >= 1_000 -> "${amount / 1_000}K đ"
-        else -> "${amount} đ"
+        amt >= 1_000_000_000 -> String.format("%.1fB %s", converted / 1_000_000_000, symbol)
+        amt >= 1_000_000 -> String.format("%.1fM %s", converted / 1_000_000, symbol)
+        amt >= 1_000 -> String.format("%.1fK %s", converted / 1_000, symbol)
+        else -> if (currency == "VND") String.format("%,d ₫", amt) else String.format("$%.2f", converted)
     }
 }
 
-fun formatVNDFull(amount: Long): String {
-    val formatted = String.format("%,d", amount).replace(',', '.')
-    return "$formatted đ"
+fun formatAmountFull(amountVnd: Long, currency: String = "VND"): String {
+    val rate = 25000.0
+    val converted = if (currency == "USD") amountVnd / rate else amountVnd.toDouble()
+    return if (currency == "USD") {
+        String.format("$%,.2f", converted)
+    } else {
+        val formatted = String.format("%,d", amountVnd).replace(',', '.')
+        "$formatted ₫"
+    }
 }
+
