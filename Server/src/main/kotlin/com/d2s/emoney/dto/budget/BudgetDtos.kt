@@ -10,6 +10,7 @@ import java.time.OffsetDateTime
 
 data class BudgetRequest(
     @field:NotNull @field:Positive val limitAmount: BigDecimal,
+    val name: String? = null,
     @field:NotNull @field:Min(1) @field:Max(12) val month: Short,
     @field:NotNull val year: Short,
     val categoryId: Long? = null
@@ -17,6 +18,7 @@ data class BudgetRequest(
 
 data class BudgetResponse(
     val id: Long,
+    val name: String?,
     val categoryId: Long?,
     val categoryName: String?,
     val limitAmount: BigDecimal,
@@ -27,6 +29,7 @@ data class BudgetResponse(
     companion object {
         fun from(b: Budget) = BudgetResponse(
             id = b.id,
+            name = b.name,
             categoryId = b.category?.id,
             categoryName = b.category?.name,
             limitAmount = b.limitAmount,

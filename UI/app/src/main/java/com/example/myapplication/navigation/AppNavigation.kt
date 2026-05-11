@@ -13,7 +13,9 @@ import androidx.navigation.navArgument
 import com.example.myapplication.ui.components.AppBottomNavBar
 import com.example.myapplication.ui.screens.auth.LoginScreen
 import com.example.myapplication.ui.screens.auth.RegisterScreen
+import com.example.myapplication.ui.screens.budget.BudgetDetailScreen
 import com.example.myapplication.ui.screens.budget.BudgetScreen
+import com.example.myapplication.ui.screens.budget.BudgetViewModel
 import com.example.myapplication.ui.screens.chatbot.ChatbotScreen
 import com.example.myapplication.ui.screens.dashboard.DashboardScreen
 import com.example.myapplication.ui.screens.notification.NotificationScreen
@@ -27,27 +29,6 @@ import com.example.myapplication.ui.screens.settings.EditProfileScreen
 import com.example.myapplication.ui.screens.settings.SettingsScreen
 import com.example.myapplication.ui.screens.transaction.AddEditTransactionScreen
 import com.example.myapplication.ui.screens.transaction.TransactionHistoryScreen
-
-/**
- * FILE: app/src/main/java/com/example/myapplication/navigation/AppNavigation.kt
- *
- * Điều hướng toàn bộ ứng dụng bằng Jetpack Navigation Compose.
- *
- * ROUTES:
- * - login                       → LoginScreen
- * - register                    → RegisterScreen
- * - dashboard                   → DashboardScreen (main tab)
- * - report                      → ReportScreen (main tab)
- * - saving                      → SavingGoalScreen (main tab)
- * - settings                    → SettingsScreen (main tab)
- * - transaction/add             → AddEditTransactionScreen (add)
- * - transaction/edit/{id}       → AddEditTransactionScreen (edit)
- * - transaction/history         → TransactionHistoryScreen
- * - budget                      → BudgetScreen
- * - scanner                     → ScannerScreen
- * - chatbot                     → ChatbotScreen
- * - notifications               → NotificationScreen
- */
 
 // Screens that show bottom nav bar
 private val bottomNavRoutes = setOf("dashboard", "report", "saving", "settings")
@@ -122,8 +103,46 @@ fun AppNavigation(navController: NavHostController) {
                     ReportScreen(onBack = { navController.popBackStack() })
                 }
 
-                composable("saving") {
-                    val vm: SavingsGoalViewModel = viewModel(navController.getBackStackEntry("dashboard")) // Share with dashboard or root
+                composable("budget") { entry ->
+                    val parentEntry = remember(entry) { navController.getBackStackEntry("dashboard") }
+                    val vm: BudgetViewModel = viewModel(parentEntry)
+                    BudgetScreen(
+                        onBack = { navController.popBackStack() },
+                        onNavigateToDetail = { id ->
+                            if (id == null) navController.navigate("budget/add")
+                            else navController.navigate("budget/edit/$id")
+                        },
+                        viewModel = vm
+                    )
+                }
+
+                composable("budget/add") { entry ->
+                    val parentEntry = remember(entry) { navController.getBackStackEntry("dashboard") }
+                    val vm: BudgetViewModel = viewModel(parentEntry)
+                    BudgetDetailScreen(
+                        budgetId = null,
+                        onBack = { navController.popBackStack() },
+                        viewModel = vm
+                    )
+                }
+
+                composable(
+                    route = "budget/edit/{budgetId}",
+                    arguments = listOf(navArgument("budgetId") { type = NavType.LongType })
+                ) { entry ->
+                    val id = entry.arguments?.getLong("budgetId") ?: 0L
+                    val parentEntry = remember(entry) { navController.getBackStackEntry("dashboard") }
+                    val vm: BudgetViewModel = viewModel(parentEntry)
+                    BudgetDetailScreen(
+                        budgetId = id,
+                        onBack = { navController.popBackStack() },
+                        viewModel = vm
+                    )
+                }
+
+                composable("saving") { entry ->
+                    val parentEntry = remember(entry) { navController.getBackStackEntry("dashboard") }
+                    val vm: SavingsGoalViewModel = viewModel(parentEntry)
                     SavingGoalScreen(
                         onBack = { navController.popBackStack() },
                         onNavigateToDetail = { id -> navController.navigate("saving/detail/$id") },
@@ -134,9 +153,10 @@ fun AppNavigation(navController: NavHostController) {
                 composable(
                     route = "saving/detail/{goalId}",
                     arguments = listOf(navArgument("goalId") { type = NavType.LongType })
-                ) { backStack ->
-                    val id = backStack.arguments?.getLong("goalId") ?: 0L
-                    val vm: SavingsGoalViewModel = viewModel(navController.getBackStackEntry("dashboard"))
+                ) { entry ->
+                    val id = entry.arguments?.getLong("goalId") ?: 0L
+                    val parentEntry = remember(entry) { navController.getBackStackEntry("dashboard") }
+                    val vm: SavingsGoalViewModel = viewModel(parentEntry)
                     SavingGoalDetailScreen(
                         goalId = id,
                         onBack = { navController.popBackStack() },
@@ -191,11 +211,6 @@ fun AppNavigation(navController: NavHostController) {
                         onBack = { navController.popBackStack() },
                         onTransactionClick = { id -> navController.navigate("transaction/edit/$id") }
                     )
-                }
-
-                // ── Budget ────────────────────────────────────────────────────
-                composable("budget") {
-                    BudgetScreen(onBack = { navController.popBackStack() })
                 }
 
                 // ── Scanner ───────────────────────────────────────────────────

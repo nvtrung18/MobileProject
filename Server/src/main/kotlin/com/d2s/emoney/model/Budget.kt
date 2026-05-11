@@ -14,6 +14,9 @@ class Budget(
     @JoinColumn(name = "user_id", nullable = false)
     var user: User,
 
+    @Column(length = 100)
+    var name: String? = null,
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
     var category: Category? = null,
