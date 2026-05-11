@@ -8,11 +8,11 @@ import com.example.myapplication.data.local.entity.BudgetEntity
 import com.example.myapplication.data.local.entity.CategoryEntity
 import com.example.myapplication.data.local.entity.TransactionEntity
 import com.example.myapplication.ui.components.CategoryInfo
-import com.example.myapplication.ui.components.CatOther
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
+import com.example.myapplication.ui.theme.*
 
 class BudgetViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getDatabase(application)
