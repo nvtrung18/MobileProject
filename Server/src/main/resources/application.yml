@@ -39,4 +39,4 @@ logging:
     org.flywaydb: INFO
 
 gemini:
-  api-key: ${GEMINI_API_KEY:}
+  api-key: ${GEMINI_API_KEY:AIzaSyBpNm36TpFxuU1KH7k22ed50asRpyMebDc}

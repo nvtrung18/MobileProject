@@ -14,12 +14,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.utils.L
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/settings/SettingsScreen.kt
@@ -32,11 +34,18 @@ import com.example.myapplication.ui.theme.*
 fun SettingsScreen(
     onBack: () -> Unit = {},
     onLogout: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToPassword: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel()
 ) {
-    var isDarkMode by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     var notificationsEnabled by remember { mutableStateOf(true) }
-    var showLogoutDialog by remember { mutableStateOf(false) }
+    var showLogoutDialog   by remember { mutableStateOf(false) }
+    var showThemeDialog    by remember { mutableStateOf(false) }
+    var showLangDialog     by remember { mutableStateOf(false) }
+    var showCurrencyDialog by remember { mutableStateOf(false) }
+    var showVersionDialog  by remember { mutableStateOf(false) }
+    var showPrivacyDialog  by remember { mutableStateOf(false) }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val userName  = uiState.fullName.ifBlank { "Người dùng" }
@@ -51,7 +60,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Background)
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
         // ── Profile header ────────────────────────────────────────────────────
@@ -75,7 +84,7 @@ fun SettingsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = userName.first().toString(),
+                        text = if (userName.isNotEmpty()) userName.first().toString() else "U",
                         style = MaterialTheme.typography.displaySmall.copy(
                             color = Color.White,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
@@ -109,34 +118,33 @@ fun SettingsScreen(
         Spacer(Modifier.height(20.dp))
 
         // ── Account section ───────────────────────────────────────────────────
-        SettingsGroup(title = "Tài khoản") {
+        SettingsGroup(title = L.s("profile")) {
             SettingsItem(
                 icon = Icons.Outlined.Person,
-                label = "Chỉnh sửa hồ sơ",
-                onClick = {}
+                label = L.s("edit_profile"),
+                onClick = { onNavigateToProfile() }
             )
             SettingsItem(
                 icon = Icons.Outlined.Lock,
-                label = "Đổi mật khẩu",
-                onClick = {}
-            )
-            SettingsItem(
-                icon = Icons.Outlined.AccountBalance,
-                label = "Tài khoản ngân hàng",
-                subtitle = "Chưa liên kết",
-                onClick = {}
+                label = L.s("change_password"),
+                onClick = { onNavigateToPassword() }
             )
         }
+
 
         Spacer(Modifier.height(16.dp))
 
         // ── Preferences ────────────────────────────────────────────────────────
-        SettingsGroup(title = "Tuỳ chỉnh") {
-            SettingsToggleItem(
+        SettingsGroup(title = L.s("theme")) {
+            SettingsItem(
                 icon = Icons.Outlined.DarkMode,
-                label = "Chế độ tối",
-                checked = isDarkMode,
-                onCheckedChange = { isDarkMode = it }
+                label = L.s("theme"),
+                subtitle = when(uiState.theme) {
+                    "light" -> if (uiState.language == "vi") "Sáng" else "Light"
+                    "dark" -> if (uiState.language == "vi") "Tối" else "Dark"
+                    else -> if (uiState.language == "vi") "Theo hệ thống" else "System"
+                },
+                onClick = { showThemeDialog = true }
             )
             SettingsToggleItem(
                 icon = Icons.Outlined.Notifications,
@@ -146,37 +154,32 @@ fun SettingsScreen(
             )
             SettingsItem(
                 icon = Icons.Outlined.Language,
-                label = "Ngôn ngữ",
-                subtitle = "Tiếng Việt",
-                onClick = {}
+                label = L.s("language"),
+                subtitle = if (uiState.language == "vi") "Tiếng Việt" else "English",
+                onClick = { showLangDialog = true }
             )
             SettingsItem(
                 icon = Icons.Outlined.CurrencyExchange,
-                label = "Đơn vị tiền tệ",
-                subtitle = "VND (₫)",
-                onClick = {}
+                label = L.s("currency"),
+                subtitle = uiState.currency,
+                onClick = { showCurrencyDialog = true }
             )
         }
 
         Spacer(Modifier.height(16.dp))
 
         // ── About ─────────────────────────────────────────────────────────────
-        SettingsGroup(title = "Về ứng dụng") {
+        SettingsGroup(title = L.s("version")) {
             SettingsItem(
                 icon = Icons.Outlined.Info,
-                label = "Phiên bản",
+                label = L.s("version"),
                 subtitle = "1.0.0",
-                onClick = {}
+                onClick = { showVersionDialog = true }
             )
             SettingsItem(
                 icon = Icons.Outlined.PrivacyTip,
-                label = "Chính sách bảo mật",
-                onClick = {}
-            )
-            SettingsItem(
-                icon = Icons.Outlined.Help,
-                label = "Trợ giúp & Phản hồi",
-                onClick = {}
+                label = L.s("privacy"),
+                onClick = { showPrivacyDialog = true }
             )
         }
 
@@ -185,13 +188,108 @@ fun SettingsScreen(
         // ── Logout ────────────────────────────────────────────────────────────
         Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
             OutlineButton(
-                text = "🚪 Đăng xuất",
+                text = "🚪 ${L.s("logout")}",
                 onClick = { showLogoutDialog = true },
                 color = Expense
             )
         }
 
         Spacer(Modifier.height(32.dp))
+    }
+
+    // ── Dialogs ───────────────────────────────────────────────────────────
+
+    if (showThemeDialog) {
+        SelectionDialog(
+            title = "Chọn giao diện",
+            options = listOf("system" to "Theo hệ thống", "light" to "Sáng", "dark" to "Tối"),
+            currentValue = uiState.theme,
+            onSelect = { viewModel.setTheme(it); showThemeDialog = false },
+            onDismiss = { showThemeDialog = false }
+        )
+    }
+
+    if (showLangDialog) {
+        SelectionDialog(
+            title = "Chọn ngôn ngữ",
+            options = listOf("vi" to "Tiếng Việt", "en" to "English"),
+            currentValue = uiState.language,
+            onSelect = {
+                viewModel.setLanguage(it)
+                showLangDialog = false
+                // Recreate activity to apply locale immediately
+                (context as? android.app.Activity)?.recreate()
+            },
+            onDismiss = { showLangDialog = false }
+        )
+    }
+
+    if (showCurrencyDialog) {
+        SelectionDialog(
+            title = "Chọn tiền tệ",
+            options = listOf("VND" to "VND (₫)", "USD" to "USD ($)", "EUR" to "EUR (€)"),
+            currentValue = uiState.currency,
+            onSelect = { viewModel.setCurrency(it); showCurrencyDialog = false },
+            onDismiss = { showCurrencyDialog = false }
+        )
+    }
+
+    if (showVersionDialog) {
+        AlertDialog(
+            onDismissRequest = { showVersionDialog = false },
+            icon = {
+                Icon(Icons.Default.Info, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp))
+            },
+            title = { Text("Thông tin ứng dụng", style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("📱 Tên: Spending App", style = MaterialTheme.typography.bodyMedium)
+                    Text("🆙 Phiên bản: 1.0.0", style = MaterialTheme.typography.bodyMedium)
+                    Text("👨‍💻 Phát triển bởi: Dev Team", style = MaterialTheme.typography.bodyMedium)
+                    Text("📅 Cập nhật: 05/2026", style = MaterialTheme.typography.bodyMedium)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showVersionDialog = false }) {
+                    Text("Đóng", color = MaterialTheme.colorScheme.primary)
+                }
+            },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
+
+    if (showPrivacyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyDialog = false },
+            icon = {
+                Icon(Icons.Default.PrivacyTip, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp))
+            },
+            title = { Text("Chính sách bảo mật", style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("🔒 Dữ liệu của bạn được mã hóa và bảo vệ an toàn.",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface))
+                    Text("📄 Chúng tôi không chia sẻ thông tin cá nhân với bên thứ ba.",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface))
+                    Text("🧑‍💻 Bạn có toàn quyền truy cập, sửa và xóa dữ liệu của mình.",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface))
+                    Text("📧 Liên hệ: support@spendingapp.vn",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPrivacyDialog = false }) {
+                    Text("Đã hiểu", color = MaterialTheme.colorScheme.primary)
+                }
+            },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     }
 
     if (showLogoutDialog) {
@@ -201,7 +299,7 @@ fun SettingsScreen(
                 Icon(Icons.Default.Logout, contentDescription = null, tint = Expense, modifier = Modifier.size(32.dp))
             },
             title = { Text("Đăng xuất?", style = MaterialTheme.typography.headlineSmall) },
-            text = { Text("Bạn có chắc muốn đăng xuất không?", style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)) },
+            text = { Text("Bạn có chắc muốn đăng xuất không?", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) },
             confirmButton = {
                 TextButton(onClick = { showLogoutDialog = false; viewModel.logout() }) {
                     Text("Đăng xuất", color = Expense, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
@@ -211,9 +309,46 @@ fun SettingsScreen(
                 TextButton(onClick = { showLogoutDialog = false }) { Text("Huỷ") }
             },
             shape = RoundedCornerShape(24.dp),
-            containerColor = Surface
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
+}
+
+@Composable
+private fun SelectionDialog(
+    title: String,
+    options: List<Pair<String, String>>,
+    currentValue: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column {
+                options.forEach { (key, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(key) }
+                            .padding(vertical = 12.dp, horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                        RadioButton(selected = key == currentValue, onClick = { onSelect(key) })
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Đóng") }
+        },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface
+    )
 }
 
 @Composable
@@ -221,13 +356,13 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge.copy(color = TextSecondary),
+            style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Surface),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(2.dp)
         ) {
             Column(content = content)
@@ -258,21 +393,40 @@ private fun SettingsItem(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(PrimaryContainer),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
             }
             Column {
-                Text(text = label, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                )
                 if (subtitle.isNotEmpty()) {
-                    Text(text = subtitle, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    )
                 }
             }
         }
-        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp))
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
     }
-    Divider(color = BorderLight, modifier = Modifier.padding(start = 66.dp))
 }
 
 @Composable
@@ -297,21 +451,25 @@ private fun SettingsToggleItem(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(PrimaryContainer),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
+                Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
-            Text(text = label, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            )
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = Primary
+                checkedTrackColor = MaterialTheme.colorScheme.primary
             )
         )
     }
-    Divider(color = BorderLight, modifier = Modifier.padding(start = 66.dp))
 }

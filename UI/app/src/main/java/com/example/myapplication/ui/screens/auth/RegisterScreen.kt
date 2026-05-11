@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -23,7 +24,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
+import com.example.myapplication.ui.components.DateVisualTransformation
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.utils.ValidationUtils
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/auth/RegisterScreen.kt
@@ -76,15 +79,18 @@ fun RegisterScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Header gradient
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
+                .height(240.dp)
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(Primary, PrimaryLight)
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.primaryContainer
+                        )
                     )
                 )
         )
@@ -116,30 +122,30 @@ fun RegisterScreen(
 
             Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.White.copy(alpha = 0.25f)),
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color.White.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.PersonAdd,
                     contentDescription = "Đăng ký",
                     tint = Color.White,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(38.dp)
                 )
             }
 
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(30.dp))
 
             // Form card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = Surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                shape = RoundedCornerShape(32.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 16.dp)
             ) {
                 Column(
-                    modifier = Modifier.padding(28.dp),
+                    modifier = Modifier.padding(32.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     // Header
@@ -151,7 +157,10 @@ fun RegisterScreen(
                         Column {
                             Text(
                                 text = "Đăng ký",
-                                style = MaterialTheme.typography.headlineMedium
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             )
                             Text(
                                 text = when (currentStep) {
@@ -159,7 +168,7 @@ fun RegisterScreen(
                                     2 -> "Thông tin liên hệ"
                                     else -> "Bảo mật tài khoản"
                                 },
-                                style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
                         // Step indicators
@@ -171,6 +180,7 @@ fun RegisterScreen(
                     // Step content
                     AnimatedContent(
                         targetState = currentStep,
+                        label = "stepAnimation",
                         transitionSpec = {
                             if (targetState > initialState) {
                                 slideInHorizontally { it } + fadeIn() togetherWith
@@ -200,24 +210,47 @@ fun RegisterScreen(
                             )
                         }
                     }
-
                     Spacer(Modifier.height(4.dp))
 
+                    val isStep1Valid = firstName.isNotBlank() && lastName.isNotBlank() && ValidationUtils.isValidDate(birthday)
+                    val isStep2Valid = ValidationUtils.isValidEmail(email) && ValidationUtils.isValidPhone(phone)
+                    val isStep3Valid = ValidationUtils.isStrongPassword(password) && password == confirmPassword
+
+                    // Error message display for all steps
+                    errorMessage?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall.copy(color = Expense))
+                    }
+
                     if (currentStep < 3) {
-                        PrimaryButton(text = "Tiếp tục", onClick = { currentStep++ })
-                    } else {
-                        // Error snackbar
-                        errorMessage?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall.copy(color = Expense))
-                        }
                         PrimaryButton(
-                            text = "Đăng ký",
+                            text = "Tiếp tục",
+                            onClick = { 
+                                when(currentStep) {
+                                    1 -> if (isStep1Valid) {
+                                        errorMessage = null
+                                        currentStep++
+                                    } else {
+                                        errorMessage = "Vui lòng nhập đúng thông tin và định dạng ngày sinh"
+                                    }
+                                    2 -> if (isStep2Valid) {
+                                        errorMessage = null
+                                        currentStep++
+                                    } else {
+                                        errorMessage = "Vui lòng nhập đúng email và số điện thoại (10 số)"
+                                    }
+                                }
+                            }
+                        )
+                    } else {
+                        PrimaryButton(
+                            text = "Hoàn tất đăng ký",
                             onClick = {
-                                if (password == confirmPassword && password.length >= 6) {
+                                if (isStep3Valid) {
+                                    errorMessage = null
                                     val fullName = "$firstName $lastName".trim()
                                     viewModel.register(email, password, fullName.ifEmpty { null })
                                 } else {
-                                    errorMessage = "Mật khẩu không khớp hoặc quá ngắn"
+                                    errorMessage = if (password != confirmPassword) "Mật khẩu không khớp" else "Mật khẩu chưa đủ mạnh"
                                 }
                             },
                             isLoading = isLoading
@@ -231,20 +264,22 @@ fun RegisterScreen(
                     ) {
                         Text(
                             text = "Đã có tài khoản? ",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                         TextButton(onClick = onNavigateToLogin, contentPadding = PaddingValues(0.dp)) {
                             Text(
-                                text = "Đăng nhập",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Primary
+                                text = "Đăng nhập ngay",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
                             )
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(40.dp))
         }
 
         LoadingOverlay(isVisible = isLoading)
@@ -253,34 +288,38 @@ fun RegisterScreen(
 
 @Composable
 private fun StepIndicator(currentStep: Int, totalSteps: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(totalSteps) { index ->
             val step = index + 1
+            val isActive = step == currentStep
+            val isCompleted = step < currentStep
+            
             Box(
                 modifier = Modifier
-                    .size(if (step == currentStep) 28.dp else 24.dp)
+                    .size(if (isActive) 30.dp else 24.dp)
                     .clip(CircleShape)
                     .background(
                         when {
-                            step < currentStep -> Income
-                            step == currentStep -> Primary
-                            else -> BorderLight
+                            isCompleted -> Income
+                            isActive -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.surfaceVariant
                         }
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                if (step < currentStep) {
+                if (isCompleted) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 } else {
                     Text(
                         text = "$step",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = if (step == currentStep) Color.White else TextSecondary
+                            color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal
                         )
                     )
                 }
@@ -314,10 +353,11 @@ private fun Step1Content(
         }
         AppTextField(
             value = birthday,
-            onValueChange = onBirthdayChange,
+            onValueChange = { if (it.length <= 8) onBirthdayChange(it) },
             placeholder = "Ngày sinh (VD: 01/01/2000)",
             leadingIcon = Icons.Default.CalendarMonth,
-            keyboardType = KeyboardType.Number
+            keyboardType = KeyboardType.Number,
+            visualTransformation = DateVisualTransformation()
         )
         AppTextField(
             value = occupation,
@@ -345,7 +385,7 @@ private fun Step2Content(
         AppTextField(
             value = phone,
             onValueChange = { if (it.length <= 10) onPhoneChange(it) },
-            placeholder = "Số điện thoại (10 số, bắt đầu bằng 0)",
+            placeholder = "Số điện thoại (10 số)",
             leadingIcon = Icons.Default.Phone,
             keyboardType = KeyboardType.Phone,
             imeAction = ImeAction.Done
@@ -378,7 +418,7 @@ private fun Step3Content(
             errorMessage = "Mật khẩu không khớp"
         )
         // Password requirements
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
             PasswordRule(text = "Ít nhất 8 ký tự", met = password.length >= 8)
             PasswordRule(text = "Có ít nhất 1 chữ hoa", met = password.any { it.isUpperCase() })
             PasswordRule(text = "Có ít nhất 1 ký tự đặc biệt", met = password.any { !it.isLetterOrDigit() })
@@ -396,13 +436,13 @@ private fun PasswordRule(text: String, met: Boolean) {
         Icon(
             imageVector = if (met) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
             contentDescription = null,
-            tint = if (met) Income else TextHint,
+            tint = if (met) Income else MaterialTheme.colorScheme.onSurfaceVariant.copy(0.4f),
             modifier = Modifier.size(14.dp)
         )
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
-            color = if (met) Income else TextSecondary
+            color = if (met) Income else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

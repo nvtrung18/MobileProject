@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
-import com.example.myapplication.ui.screens.dashboard.TransactionApiRow
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.utils.L
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/transaction/TransactionHistoryScreen.kt
@@ -38,7 +38,11 @@ fun TransactionHistoryScreen(
     var searchQuery    by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(0) } // 0=Tất cả, 1=Thu nhập, 2=Chi tiêu
 
-    val filters = listOf("Tất cả", "Thu nhập", "Chi tiêu")
+    val filters = listOf(L.s("all"), L.s("income"), L.s("expense"))
+    
+    // Get currency setting
+    val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
+    val currency by settingsStore.currency.collectAsState(initial = "VND")
 
     // Re-load when filter changes
     LaunchedEffect(selectedFilter) {
@@ -56,9 +60,9 @@ fun TransactionHistoryScreen(
 
     Scaffold(
         topBar = {
-            AppTopBar(title = "Tất cả giao dịch", onBackClick = onBack)
+            AppTopBar(title = L.s("all_tx"), onBackClick = onBack)
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -70,8 +74,8 @@ fun TransactionHistoryScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                SummaryChip(label = "Thu nhập", amount = uiState.totalIncome.toLong(), color = Income, modifier = Modifier.weight(1f))
-                SummaryChip(label = "Chi tiêu", amount = uiState.totalExpense.toLong(), color = Expense, modifier = Modifier.weight(1f))
+                SummaryChip(label = L.s("income"), amount = uiState.totalIncome.toLong(), color = Income, currency = currency, modifier = Modifier.weight(1f))
+                SummaryChip(label = L.s("expense"), amount = uiState.totalExpense.toLong(), color = Expense, currency = currency, modifier = Modifier.weight(1f))
             }
 
             // ── Search ────────────────────────────────────────────────────────
@@ -81,24 +85,24 @@ fun TransactionHistoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
-                placeholder = { Text("Tìm kiếm giao dịch...", color = TextHint) },
+                placeholder = { Text(L.s("search"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                 leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Xóa", tint = TextSecondary)
+                            Icon(Icons.Default.Clear, contentDescription = L.s("cancel"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Primary,
-                    unfocusedBorderColor = BorderLight,
-                    focusedContainerColor = Surface,
-                    unfocusedContainerColor = SurfaceVariant
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             )
 
@@ -122,13 +126,13 @@ fun TransactionHistoryScreen(
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Primary,
-                            selectedLabelColor = Color.White,
-                            labelColor = TextSecondary
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         border = FilterChipDefaults.filterChipBorder(
-                            borderColor = BorderLight,
-                            selectedBorderColor = Primary,
+                            borderColor = MaterialTheme.colorScheme.outline,
+                            selectedBorderColor = MaterialTheme.colorScheme.primary,
                             enabled = true,
                             selected = selectedFilter == index
                         )
@@ -141,22 +145,27 @@ fun TransactionHistoryScreen(
             // ── List ─────────────────────────────────────────────────────────
             if (uiState.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Primary)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             } else if (filteredTransactions.isEmpty()) {
-                EmptyState(emoji = "🔍", title = "Không tìm thấy", subtitle = "Thử tìm với từ khóa khác", modifier = Modifier.weight(1f))
+                EmptyState(emoji = "🔍", title = L.s("no_result"), subtitle = L.s("try_another"), modifier = Modifier.weight(1f))
             } else {
                 LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     grouped.forEach { (date, transactions) ->
                         item {
+                            val dateLabel = when {
+                                date == java.time.LocalDate.now().toString() -> L.s("today")
+                                date == java.time.LocalDate.now().minusDays(1).toString() -> L.s("yesterday")
+                                else -> date
+                            }
                             Text(
-                                text = date,
-                                style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary, fontWeight = FontWeight.SemiBold),
+                                text = dateLabel,
+                                style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold),
                                 modifier = Modifier.padding(vertical = 4.dp)
                             )
                         }
                         items(transactions, key = { it.id }) { tx ->
-                            TransactionApiRow(transaction = tx, onClick = { onTransactionClick(tx.id.toString()) })
+                            TransactionApiRow(transaction = tx, currency = currency, onClick = { onTransactionClick(tx.id.toString()) })
                         }
                     }
                     item { Spacer(Modifier.height(80.dp)) }
@@ -171,6 +180,7 @@ private fun SummaryChip(
     label: String,
     amount: Long,
     color: Color,
+    currency: String,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -190,7 +200,7 @@ private fun SummaryChip(
         Column {
             Text(text = label, style = MaterialTheme.typography.labelSmall.copy(color = color))
             Text(
-                text = formatVND(amount),
+                text = formatAmount(amount, currency),
                 style = MaterialTheme.typography.titleSmall.copy(
                     color = color,
                     fontWeight = FontWeight.Bold
@@ -198,4 +208,4 @@ private fun SummaryChip(
             )
         }
     }
-}
+}
