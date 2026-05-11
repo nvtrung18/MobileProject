@@ -5,6 +5,7 @@ import com.d2s.emoney.dto.ChatRequest
 import com.d2s.emoney.dto.ChatResponse
 import com.d2s.emoney.dto.ParseReceiptRequest
 import com.d2s.emoney.dto.ParseReceiptResponse
+import com.d2s.emoney.repository.UserRepository
 import com.d2s.emoney.service.StatisticsService
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -15,8 +16,10 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api/ai")
 class AiController(
     private val geminiService: GeminiService,
-    private val statisticsService: StatisticsService
+    private val statisticsService: StatisticsService,
+    private val userRepository: UserRepository
 ) {
+
 
     /**
      * POST /api/ai/chat
@@ -31,7 +34,8 @@ class AiController(
     ): ResponseEntity<ChatResponse> {
         // Build a short financial context string for the AI
         val context = try {
-            val dashboard = statisticsService.getDashboard(user.username)
+            val userId = userRepository.findByEmail(user.username).get().id
+            val dashboard = statisticsService.getDashboard(userId)
             "income=${dashboard.monthlyIncome.toLong()}, " +
             "expense=${dashboard.monthlyExpense.toLong()}, " +
             "balance=${dashboard.monthlyBalance.toLong()}, " +
