@@ -29,14 +29,14 @@ class TokenDataStore(private val context: Context) {
 
     suspend fun saveSession(
         accessToken: String,
-        refreshToken: String,
+        refreshToken: String?,
         userId: Long,
         fullName: String?,
         email: String
     ) {
         context.tokenDataStore.edit { prefs ->
             prefs[KEY_ACCESS_TOKEN]  = accessToken
-            prefs[KEY_REFRESH_TOKEN] = refreshToken
+            prefs[KEY_REFRESH_TOKEN] = refreshToken ?: ""
             prefs[KEY_USER_ID]       = userId
             prefs[KEY_FULL_NAME]     = fullName ?: ""
             prefs[KEY_EMAIL]         = email

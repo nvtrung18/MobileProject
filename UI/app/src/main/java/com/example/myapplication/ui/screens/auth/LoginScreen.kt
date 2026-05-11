@@ -19,6 +19,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 
@@ -32,23 +34,35 @@ import com.example.myapplication.ui.theme.*
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit = {},
-    onNavigateToRegister: () -> Unit = {}
+    onNavigateToRegister: () -> Unit = {},
+    viewModel: LoginViewModel = viewModel()
 ) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var emailError by remember { mutableStateOf("") }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    var email         by remember { mutableStateOf("") }
+    var password      by remember { mutableStateOf("") }
+    var emailError    by remember { mutableStateOf("") }
     var passwordError by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(false) }
+    var apiError      by remember { mutableStateOf<String?>(null) }
+
+    val isLoading = uiState is LoginUiState.Loading
+
+    // Navigate on success, show error on failure
+    LaunchedEffect(uiState) {
+        when (val s = uiState) {
+            is LoginUiState.Success -> { viewModel.resetState(); onLoginSuccess() }
+            is LoginUiState.Error   -> { apiError = s.message; viewModel.resetState() }
+            else -> {}
+        }
+    }
 
     fun validate(): Boolean {
         var valid = true
         if (email.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            emailError = "Email không đúng định dạng"
-            valid = false
+            emailError = "Email không đúng định dạng"; valid = false
         } else emailError = ""
         if (password.length < 6) {
-            passwordError = "Mật khẩu phải có ít nhất 6 ký tự"
-            valid = false
+            passwordError = "Mật khẩu phải có ít nhất 6 ký tự"; valid = false
         } else passwordError = ""
         return valid
     }
@@ -154,14 +168,26 @@ fun LoginScreen(
 
                     Spacer(Modifier.height(4.dp))
 
+                    // API error banner
+                    apiError?.let { err ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Expense.copy(alpha = 0.1f))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = Expense, modifier = Modifier.size(18.dp))
+                            Text(err, style = MaterialTheme.typography.bodySmall.copy(color = Expense))
+                        }
+                    }
+
                     PrimaryButton(
                         text = "Đăng nhập",
                         onClick = {
-                            if (validate()) {
-                                isLoading = true
-                                //  gọi API /api/User/login
-                                onLoginSuccess()
-                            }
+                            apiError = null
+                            if (validate()) viewModel.login(email, password)
                         },
                         isLoading = isLoading
                     )
