@@ -41,13 +41,23 @@ class SavingsGoalService(
 
     fun contribute(userId: Long, id: Long, request: ContributeRequest): SavingsGoalResponse {
         val goal = findOwned(userId, id)
-        if (goal.isCompleted) throw BadRequestException("Goal is already completed")
-        goal.savedAmount += request.amount
+        
+        val newAmount = goal.savedAmount + request.amount
+        if (newAmount < BigDecimal.ZERO) {
+            throw BadRequestException("Cannot withdraw more than current saved amount")
+        }
+        
+        goal.savedAmount = newAmount
         goal.updatedAt = OffsetDateTime.now()
+        
+        // Update completion status
         if (goal.savedAmount >= goal.targetAmount) {
             goal.isCompleted = true
-            goal.savedAmount = goal.targetAmount  // cap at target
+            goal.savedAmount = goal.targetAmount // cap at target
+        } else {
+            goal.isCompleted = false
         }
+        
         return SavingsGoalResponse.from(savingsGoalRepository.save(goal))
     }
 

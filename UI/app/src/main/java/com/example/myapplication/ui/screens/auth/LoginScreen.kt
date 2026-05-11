@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -21,8 +22,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myapplication.ui.components.*
+import com.example.myapplication.ui.components.AppTextField
+import com.example.myapplication.ui.components.LoadingOverlay
+import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.utils.ValidationUtils
+import com.example.myapplication.utils.L
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/auth/LoginScreen.kt
@@ -56,26 +61,30 @@ fun LoginScreen(
         }
     }
 
+    val isVi = L.isVi()
     fun validate(): Boolean {
         var valid = true
-        if (email.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            emailError = "Email không đúng định dạng"; valid = false
+        if (!ValidationUtils.isValidEmail(email)) {
+            emailError = if (isVi) "Email không đúng định dạng" else "Invalid email format"; valid = false
         } else emailError = ""
-        if (password.length < 6) {
-            passwordError = "Mật khẩu phải có ít nhất 6 ký tự"; valid = false
+        if (password.length < 8) {
+            passwordError = if (isVi) "Mật khẩu phải ít nhất 8 ký tự" else "Password must be at least 8 chars"; valid = false
         } else passwordError = ""
         return valid
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Gradient background
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(280.dp)
+                .height(320.dp)
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(Primary, PrimaryLight)
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.primaryContainer
+                        )
                     )
                 )
         )
@@ -92,32 +101,33 @@ fun LoginScreen(
             // Logo + App name
             Box(
                 modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White.copy(alpha = 0.25f)),
+                    .size(90.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Color.White.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.AccountBalanceWallet,
                     contentDescription = "Logo",
                     tint = Color.White,
-                    modifier = Modifier.size(44.dp)
+                    modifier = Modifier.size(48.dp)
                 )
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(20.dp))
 
             Text(
-                text = "Chi Tiêu Thông Minh",
+                text = L.s("app_motto"),
                 style = MaterialTheme.typography.displaySmall.copy(
                     color = Color.White,
-                    letterSpacing = (-0.5).sp
+                    letterSpacing = (-0.5).sp,
+                    fontWeight = FontWeight.Bold
                 )
             )
             Text(
-                text = "Quản lý tài chính cá nhân",
+                text = L.s("app_desc"),
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    color = Color.White.copy(alpha = 0.8f)
+                    color = Color.White.copy(alpha = 0.85f)
                 )
             )
 
@@ -126,21 +136,24 @@ fun LoginScreen(
             // Card form
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = Surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                shape = RoundedCornerShape(32.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 16.dp)
             ) {
                 Column(
-                    modifier = Modifier.padding(28.dp),
+                    modifier = Modifier.padding(32.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     Text(
-                        text = "Đăng nhập",
-                        style = MaterialTheme.typography.headlineMedium
+                        text = L.s("login"),
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     )
                     Text(
-                        text = "Nhập email và mật khẩu",
-                        style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                        text = L.s("login_subtitle"),
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
 
                     Spacer(Modifier.height(4.dp))
@@ -148,7 +161,7 @@ fun LoginScreen(
                     AppTextField(
                         value = email,
                         onValueChange = { email = it; emailError = "" },
-                        placeholder = "Email",
+                        placeholder = L.s("email"),
                         leadingIcon = Icons.Outlined.Email,
                         keyboardType = KeyboardType.Email,
                         isError = emailError.isNotEmpty(),
@@ -158,7 +171,7 @@ fun LoginScreen(
                     AppTextField(
                         value = password,
                         onValueChange = { password = it; passwordError = "" },
-                        placeholder = "Mật khẩu",
+                        placeholder = L.s("password_hint"),
                         leadingIcon = Icons.Default.Lock,
                         isPassword = true,
                         imeAction = ImeAction.Done,
@@ -174,7 +187,7 @@ fun LoginScreen(
                             modifier = Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Expense.copy(alpha = 0.1f))
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -184,7 +197,7 @@ fun LoginScreen(
                     }
 
                     PrimaryButton(
-                        text = "Đăng nhập",
+                        text = L.s("login"),
                         onClick = {
                             apiError = null
                             if (validate()) viewModel.login(email, password)
@@ -198,23 +211,26 @@ fun LoginScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Chưa có tài khoản? ",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                            text = L.s("no_account"),
+                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                         TextButton(onClick = onNavigateToRegister, contentPadding = PaddingValues(0.dp)) {
                             Text(
-                                text = "Đăng ký ngay",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Primary
+                                text = L.s("register_now"),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
                             )
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(40.dp))
         }
 
         LoadingOverlay(isVisible = isLoading)
     }
+
 }

@@ -20,11 +20,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.data.network.model.TransactionResponse
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.utils.L
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -40,18 +44,35 @@ fun DashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val dashboard = uiState.dashboard
+    
+    // Reload whenever the screen is resumed (e.g. returning from AddTransaction)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.load()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    
+    // Get currency setting
+    val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
+    val currency by settingsStore.currency.collectAsState(initial = "VND")
 
     val balance      = dashboard?.monthlyBalance?.toLong() ?: 0L
     val totalIncome  = dashboard?.monthlyIncome?.toLong()  ?: 0L
     val totalExpense = dashboard?.monthlyExpense?.toLong() ?: 0L
 
-    Column(modifier = Modifier.fillMaxSize().background(Background)) {
+    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         DashboardHeader(
-            userName          = uiState.fullName.ifBlank { "Bạn" },
+            userName          = uiState.fullName.ifBlank { L.s("profile") },
             balance           = balance,
             totalIncome       = totalIncome,
             totalExpense      = totalExpense,
             isLoading         = uiState.isLoading,
+            currency          = currency,
             onNotificationClick = onNavigateToNotifications
         )
 
@@ -72,16 +93,16 @@ fun DashboardScreen(
             if (dashboard != null) {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        InfoChip("💰 ${dashboard.activeBudgets} ngân sách", Primary)
-                        InfoChip("🎯 ${dashboard.activeGoals} mục tiêu", Income)
+                        InfoChip("💰 ${dashboard.activeBudgets} ${L.s("budgets")}", MaterialTheme.colorScheme.primary)
+                        InfoChip("🎯 ${dashboard.activeGoals} ${L.s("goals")}", Income)
                     }
                 }
             }
 
             item {
                 SectionHeader(
-                    title        = "Giao dịch gần đây",
-                    actionText   = "Xem tất cả",
+                    title        = L.s("recent_tx"),
+                    actionText   = L.s("see_all"),
                     onActionClick = onNavigateToTransactions
                 )
             }
@@ -89,16 +110,16 @@ fun DashboardScreen(
             if (uiState.isLoading) {
                 item {
                     Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Primary)
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                 }
             } else if (uiState.recentTransactions.isEmpty()) {
                 item {
-                    EmptyState(emoji = "💸", title = "Chưa có giao dịch", subtitle = "Nhấn + để thêm giao dịch đầu tiên")
+                    EmptyState(emoji = "💸", title = L.s("no_tx"), subtitle = "+ để thêm")
                 }
             } else {
                 items(uiState.recentTransactions) { tx ->
-                    TransactionApiRow(transaction = tx, onClick = { onTransactionClick(tx.id.toString()) })
+                    TransactionApiRow(transaction = tx, currency = currency, onClick = { onTransactionClick(tx.id.toString()) })
                 }
             }
 
@@ -124,11 +145,12 @@ private fun DashboardHeader(
     totalIncome: Long,
     totalExpense: Long,
     isLoading: Boolean,
+    currency: String,
     onNotificationClick: () -> Unit
 ) {
     Box(
         modifier = Modifier.fillMaxWidth()
-            .background(brush = Brush.verticalGradient(colors = listOf(Primary, PrimaryLight)))
+            .background(brush = Brush.verticalGradient(colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer)))
             .padding(horizontal = 20.dp).padding(top = 52.dp, bottom = 28.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -141,7 +163,7 @@ private fun DashboardHeader(
                         )
                     }
                     Column {
-                        Text("Xin chào 👋", style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.8f)))
+                        Text("${L.s("welcome")}", style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.8f)))
                         Text(userName.split(" ").last(), style = MaterialTheme.typography.titleMedium.copy(color = Color.White, fontWeight = FontWeight.SemiBold))
                     }
                 }
@@ -151,41 +173,41 @@ private fun DashboardHeader(
             }
 
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Số dư tháng này", style = MaterialTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.8f)))
+                Text(L.s("balance"), style = MaterialTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.8f)))
                 Spacer(Modifier.height(4.dp))
                 if (isLoading) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(32.dp), strokeWidth = 3.dp)
                 } else {
-                    Text(formatVNDFull(balance), style = MaterialTheme.typography.displayMedium.copy(color = Color.White, fontWeight = FontWeight.Bold))
+                    Text(formatAmountFull(balance, currency), style = MaterialTheme.typography.displayMedium.copy(color = Color.White, fontWeight = FontWeight.Bold))
                 }
             }
 
             Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.15f)).padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                SummaryItem("Thu nhập", totalIncome, Icons.Default.ArrowUpward, Income)
+                SummaryItem(L.s("income"), totalIncome, Icons.Default.ArrowUpward, Income, currency)
                 Divider(modifier = Modifier.width(1.dp).height(40.dp), color = Color.White.copy(alpha = 0.3f))
-                SummaryItem("Chi tiêu", totalExpense, Icons.Default.ArrowDownward, Color(0xFFFFB3A0))
+                SummaryItem(L.s("expense"), totalExpense, Icons.Default.ArrowDownward, Color(0xFFFFB3A0), currency)
             }
         }
     }
 }
 
 @Composable
-private fun SummaryItem(label: String, amount: Long, icon: ImageVector, color: Color) {
+private fun SummaryItem(label: String, amount: Long, icon: ImageVector, color: Color, currency: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
             Text(label, style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.8f)))
         }
-        Text(formatVND(amount), style = MaterialTheme.typography.titleMedium.copy(color = Color.White, fontWeight = FontWeight.Bold))
+        Text(formatAmount(amount, currency), style = MaterialTheme.typography.titleMedium.copy(color = Color.White, fontWeight = FontWeight.Bold))
     }
 }
 
 @Composable
 private fun QuickActionsRow(onScanClick: () -> Unit, onChatbotClick: () -> Unit, onBudgetClick: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuickActionCard("📷", "Quét hoá đơn", CatTransport, Modifier.weight(1f), onScanClick)
-        QuickActionCard("🤖", "AI hỗ trợ",    Primary,      Modifier.weight(1f), onChatbotClick)
-        QuickActionCard("💰", "Ngân sách",     Income,       Modifier.weight(1f), onBudgetClick)
+        QuickActionCard("📷", L.s("scan"), CatTransport, Modifier.weight(1f), onScanClick)
+        QuickActionCard("🤖", L.s("chatbot"),    MaterialTheme.colorScheme.primary,      Modifier.weight(1f), onChatbotClick)
+        QuickActionCard("💰", L.s("budgets"),     Income,       Modifier.weight(1f), onBudgetClick)
     }
 }
 
@@ -201,57 +223,4 @@ private fun QuickActionCard(emoji: String, label: String, color: Color, modifier
         }
         Text(label, style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-}
-
-/** Transaction row using the real API model */
-@Composable
-fun TransactionApiRow(transaction: TransactionResponse, onClick: () -> Unit) {
-    val isExpense = transaction.type == "EXPENSE"
-    val emoji     = categoryEmojiForName(transaction.categoryName)
-    val color     = if (isExpense) Expense.copy(alpha = 0.12f) else Income.copy(alpha = 0.12f)
-    val dateLabel = try {
-        val ld = LocalDate.parse(transaction.transactionDate)
-        val today = LocalDate.now()
-        when {
-            ld == today            -> "Hôm nay"
-            ld == today.minusDays(1) -> "Hôm qua"
-            else -> ld.format(DateTimeFormatter.ofPattern("dd/MM"))
-        }
-    } catch (_: Exception) { transaction.transactionDate }
-
-    Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(color), contentAlignment = Alignment.Center) {
-                Text(emoji, fontSize = 20.sp)
-            }
-            Column {
-                Text(transaction.categoryName ?: "Khác", style = MaterialTheme.typography.titleSmall.copy(color = TextPrimary, fontWeight = FontWeight.Medium))
-                Text(transaction.note ?: "—", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = "${if (isExpense) "-" else "+"} ${formatVND(transaction.amount.toLong())}",
-                style = MaterialTheme.typography.titleSmall.copy(color = if (isExpense) Expense else Income, fontWeight = FontWeight.SemiBold)
-            )
-            Text(dateLabel, style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-private fun categoryEmojiForName(name: String?): String = when {
-    name == null             -> "💳"
-    name.contains("Ăn")     -> "🍜"
-    name.contains("Đi lại") || name.contains("Xe") -> "🚗"
-    name.contains("Mua sắm") -> "🛍️"
-    name.contains("Nhà")    -> "🏠"
-    name.contains("Lương")  || name.contains("Thu") -> "💰"
-    name.contains("Hóa đơn") || name.contains("Điện") -> "💡"
-    name.contains("Y tế")   -> "🏥"
-    name.contains("Giải trí") -> "🎮"
-    else                     -> "📂"
-}
+}

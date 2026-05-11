@@ -91,7 +91,7 @@ interface ApiService {
     @POST("api/goals")
     suspend fun createGoal(@Body request: SavingsGoalRequest): Response<ApiResponse<SavingsGoalResponse>>
 
-    @POST("api/goals/{id}/contribute")
+    @PATCH("api/goals/{id}/contribute")
     suspend fun contribute(
         @Path("id") id: Long,
         @Body request: ContributeRequest

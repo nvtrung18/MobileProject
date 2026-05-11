@@ -17,13 +17,49 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myapplication.data.network.model.TransactionResponse
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.utils.L
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+// ─── DATE VISUAL TRANSFORMATION ──────────────────────────────────────────────
+class DateVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        // DD/MM/YYYY
+        val trimmed = if (text.text.length >= 8) text.text.substring(0..7) else text.text
+        var out = ""
+        for (i in trimmed.indices) {
+            out += trimmed[i]
+            if (i == 1 || i == 3) out += "/"
+        }
+
+        val dateOffsetTranslator = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                if (offset <= 1) return offset
+                if (offset <= 3) return offset + 1
+                if (offset <= 8) return offset + 2
+                return 10
+            }
+
+            override fun transformedToOriginal(offset: Int): Int {
+                if (offset <= 2) return offset
+                if (offset <= 5) return offset - 1
+                if (offset <= 10) return offset - 2
+                return 8
+            }
+        }
+
+        return TransformedText(AnnotatedString(out), dateOffsetTranslator)
+    }
+}
 
 // ─── PRIMARY BUTTON ───────────────────────────────────────────────────────────
 @Composable
@@ -42,8 +78,8 @@ fun PrimaryButton(
             .height(54.dp),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Primary,
-            disabledContainerColor = BorderMedium
+            containerColor = MaterialTheme.colorScheme.primary,
+            disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
         ),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 4.dp,
@@ -53,7 +89,7 @@ fun PrimaryButton(
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 strokeWidth = 2.dp
             )
         } else {
@@ -61,7 +97,7 @@ fun PrimaryButton(
                 text = text,
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontSize = 16.sp,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             )
         }
@@ -74,7 +110,7 @@ fun OutlineButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    color: Color = Primary
+    color: Color = MaterialTheme.colorScheme.primary
 ) {
     OutlinedButton(
         onClick = onClick,
@@ -111,20 +147,21 @@ fun AppTextField(
     isPassword: Boolean = false,
     isError: Boolean = false,
     errorMessage: String = "",
-    singleLine: Boolean = true
+    singleLine: Boolean = true,
+    visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
 
-    Column {
+    Column(modifier = modifier) {
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             placeholder = {
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextHint
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
             },
             leadingIcon = if (leadingIcon != null) {
@@ -132,7 +169,7 @@ fun AppTextField(
                     Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
-                        tint = if (value.isNotEmpty()) Primary else TextSecondary,
+                        tint = if (value.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -143,14 +180,14 @@ fun AppTextField(
                         Icon(
                             imageVector = if (passwordVisible) Icons.Filled.VisibilityOff
                             else Icons.Filled.Visibility,
-                            contentDescription = if (passwordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
-                            tint = TextSecondary
+                            contentDescription = if (passwordVisible) L.s("password") else L.s("password"),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             } else trailingIcon,
             visualTransformation = if (isPassword && !passwordVisible)
-                PasswordVisualTransformation() else VisualTransformation.None,
+                PasswordVisualTransformation() else visualTransformation,
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (isPassword) KeyboardType.Password else keyboardType,
                 imeAction = imeAction
@@ -159,12 +196,16 @@ fun AppTextField(
             singleLine = singleLine,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Primary,
-                unfocusedBorderColor = BorderLight,
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
                 errorBorderColor = Expense,
-                focusedContainerColor = Surface,
-                unfocusedContainerColor = SurfaceVariant,
-                cursorColor = Primary
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                cursorColor = MaterialTheme.colorScheme.primary,
+                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
             )
         )
         AnimatedVisibility(visible = isError && errorMessage.isNotEmpty()) {
@@ -183,18 +224,18 @@ fun AppTextField(
 fun AppCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    backgroundColor: Color = Surface,
+    backgroundColor: Color = MaterialTheme.colorScheme.surface,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val cardModifier = if (onClick != null) {
         modifier
-            .shadow(elevation = 4.dp, shape = RoundedCornerShape(20.dp), ambientColor = Primary.copy(alpha = 0.08f))
+            .shadow(elevation = 2.dp, shape = RoundedCornerShape(20.dp))
             .clip(RoundedCornerShape(20.dp))
             .background(backgroundColor)
             .clickable(onClick = onClick)
     } else {
         modifier
-            .shadow(elevation = 4.dp, shape = RoundedCornerShape(20.dp), ambientColor = Primary.copy(alpha = 0.08f))
+            .shadow(elevation = 2.dp, shape = RoundedCornerShape(20.dp))
             .clip(RoundedCornerShape(20.dp))
             .background(backgroundColor)
     }
@@ -219,14 +260,14 @@ fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall
+            style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface)
         )
         if (actionText.isNotEmpty() && onActionClick != null) {
             TextButton(onClick = onActionClick) {
                 Text(
                     text = actionText,
                     style = MaterialTheme.typography.labelLarge,
-                    color = Primary
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -247,8 +288,12 @@ fun AmountText(
         isExpense -> "-"
         else -> "+"
     }
+    
+    val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
+    val currency by settingsStore.currency.collectAsState(initial = "VND")
+    
     Text(
-        text = "$sign${formatVNDFull(amount)}",
+        text = "$sign${formatAmountFull(amount, currency)}",
         style = style.copy(
             color = color,
             fontWeight = FontWeight.SemiBold
@@ -298,7 +343,8 @@ fun AppTopBar(
         title = {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         navigationIcon = if (onBackClick != null) {
@@ -306,16 +352,16 @@ fun AppTopBar(
                 IconButton(onClick = onBackClick) {
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "Quay lại",
-                        tint = TextPrimary
+                        contentDescription = L.s("cancel"),
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
         } else ({}),
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Background,
-            titleContentColor = TextPrimary
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = MaterialTheme.colorScheme.onSurface
         )
     )
 }
@@ -328,28 +374,29 @@ data class BottomNavItem(
     val unselectedIcon: ImageVector
 )
 
-val bottomNavItems = listOf(
+@Composable
+fun getBottomNavItems() = listOf(
     BottomNavItem(
         route = "dashboard",
-        label = "Trang chủ",
+        label = L.s("dashboard"),
         selectedIcon = Icons.Filled.Home,
         unselectedIcon = Icons.Outlined.Home
     ),
     BottomNavItem(
         route = "report",
-        label = "Báo cáo",
+        label = L.s("reports"),
         selectedIcon = Icons.Filled.BarChart,
         unselectedIcon = Icons.Outlined.BarChart
     ),
     BottomNavItem(
         route = "saving",
-        label = "Tiết kiệm",
+        label = L.s("savings"),
         selectedIcon = Icons.Filled.Savings,
         unselectedIcon = Icons.Outlined.Savings
     ),
     BottomNavItem(
         route = "settings",
-        label = "Cài đặt",
+        label = L.s("settings"),
         selectedIcon = Icons.Filled.Settings,
         unselectedIcon = Icons.Outlined.Settings
     )
@@ -365,11 +412,11 @@ fun AppBottomNavBar(
         modifier = Modifier.fillMaxWidth()
     ) {
         NavigationBar(
-            containerColor = Surface,
+            containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 8.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
-            bottomNavItems.forEachIndexed { index, item ->
+            getBottomNavItems().forEachIndexed { index, item ->
                 // Tạo khoảng trống ở giữa cho FAB
                 if (index == 2) {
                     NavigationBarItem(
@@ -396,11 +443,11 @@ fun AppBottomNavBar(
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Primary,
-                        selectedTextColor = Primary,
-                        unselectedIconColor = TextSecondary,
-                        unselectedTextColor = TextSecondary,
-                        indicatorColor = PrimaryContainer
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
                     )
                 )
             }
@@ -414,13 +461,13 @@ fun AppBottomNavBar(
                 .offset(y = (-20).dp)
                 .size(56.dp),
             shape = CircleShape,
-            containerColor = Primary,
+            containerColor = MaterialTheme.colorScheme.primary,
             elevation = FloatingActionButtonDefaults.elevation(8.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
-                contentDescription = "Thêm giao dịch",
-                tint = Color.White,
+                contentDescription = L.s("add_tx"),
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -432,10 +479,13 @@ fun AppBottomNavBar(
 fun BudgetProgressBar(
     current: Long,
     total: Long,
-    color: Color = Primary
+    color: Color = MaterialTheme.colorScheme.primary
 ) {
     val progress = if (total > 0) (current.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
     val isOverBudget = progress >= 0.8f
+    
+    val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
+    val currency by settingsStore.currency.collectAsState(initial = "VND")
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         LinearProgressIndicator(
@@ -445,7 +495,7 @@ fun BudgetProgressBar(
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp)),
             color = if (isOverBudget) Warning else color,
-            trackColor = BorderLight
+            trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -454,12 +504,12 @@ fun BudgetProgressBar(
             Text(
                 text = "${(progress * 100).toInt()}% đã dùng",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (isOverBudget) Warning else TextSecondary
+                color = if (isOverBudget) Warning else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "${formatVND(current)} / ${formatVND(total)}",
+                text = "${formatAmount(current, currency)} / ${formatAmount(total, currency)}",
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -482,12 +532,12 @@ fun EmptyState(
         Spacer(Modifier.height(8.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
             textAlign = TextAlign.Center
         )
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary),
+            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
             textAlign = TextAlign.Center
         )
     }
@@ -504,25 +554,81 @@ fun LoadingOverlay(isVisible: Boolean) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(TextPrimary.copy(alpha = 0.4f)),
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)),
             contentAlignment = Alignment.Center
         ) {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Surface)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
                     modifier = Modifier.padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CircularProgressIndicator(color = Primary)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     Text(
-                        text = "Đang xử lý...",
-                        style = MaterialTheme.typography.bodyMedium
+                        text = "...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
         }
     }
 }
+
+@Composable
+fun TransactionApiRow(transaction: TransactionResponse, currency: String, onClick: () -> Unit) {
+    val isExpense = transaction.type == "EXPENSE"
+    val emoji     = categoryEmojiForName(transaction.categoryName)
+    val color     = if (isExpense) Expense.copy(alpha = 0.12f) else Income.copy(alpha = 0.12f)
+    val dateObj = try {
+        LocalDate.parse(transaction.transactionDate)
+    } catch (_: Exception) { null }
+
+    val dateLabel = when {
+        dateObj == null -> transaction.transactionDate
+        dateObj == LocalDate.now() -> L.s("today")
+        dateObj == LocalDate.now().minusDays(1) -> L.s("yesterday")
+        else -> dateObj.format(DateTimeFormatter.ofPattern("dd/MM"))
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(color), contentAlignment = Alignment.Center) {
+                Text(emoji, fontSize = 20.sp)
+            }
+            Column {
+                Text(transaction.categoryName ?: L.s("all"), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium))
+                Text(transaction.note ?: "—", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = "${if (isExpense) "-" else "+"} ${formatAmount(transaction.amount.toLong(), currency)}",
+                style = MaterialTheme.typography.titleSmall.copy(color = if (isExpense) Expense else Income, fontWeight = FontWeight.SemiBold)
+            )
+            Text(dateLabel, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+        }
+    }
+}
+
+private fun categoryEmojiForName(name: String?): String = when {
+    name == null -> "💳"
+    name.contains("Ăn") || name.contains("Food")       -> "🍜"
+    name.contains("Đi lại") || name.contains("Transport") || name.contains("Xe") -> "🚗"
+    name.contains("Mua sắm") || name.contains("Shopping") -> "🛍️"
+    name.contains("Nhà") || name.contains("Home")      -> "🏠"
+    name.contains("Lương") || name.contains("Salary") || name.contains("Thu nhập") -> "💰"
+    name.contains("Hóa đơn") || name.contains("Bill") || name.contains("Điện") -> "💡"
+    name.contains("Y tế") || name.contains("Health") || name.contains("Medical") -> "🏥"
+    name.contains("Giải trí") || name.contains("Entertain") || name.contains("Game") -> "🎮"
+    name.contains("Giáo dục") || name.contains("Education") -> "📚"
+    else -> "📌"
+}
+
