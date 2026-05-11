@@ -24,7 +24,7 @@ class GeminiService(
     private val mapper = jacksonObjectMapper()
 
     private val endpoint =
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="
 
     private val available get() = apiKey.isNotBlank()
 
