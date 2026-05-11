@@ -35,7 +35,7 @@ fun NotificationScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Thông báo",
+                title = "Thông báo".tr,
                 onBackClick = onBack,
                 actions = {
                     if (unreadCount > 0) {
@@ -43,13 +43,13 @@ fun NotificationScreen(
                             notifications.filter { !it.readStatus }
                                 .forEach { viewModel.markRead(it.id) }
                         }) {
-                            Text("Đọc tất cả", color = Primary, style = MaterialTheme.typography.labelLarge)
+                            Text("Đọc tất cả".tr, color = Primary, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         if (uiState.isLoading) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -72,7 +72,7 @@ fun NotificationScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Chưa đọc", style = MaterialTheme.typography.titleSmall.copy(color = TextSecondary))
+                            Text("Chưa đọc".tr, style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                             Box(
                                 modifier = Modifier.clip(CircleShape).background(Primary).padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {

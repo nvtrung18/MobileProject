@@ -27,6 +27,8 @@ import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.myapplication.data.local.entity.TransactionEntity
 
 @Composable
 fun DashboardScreen(

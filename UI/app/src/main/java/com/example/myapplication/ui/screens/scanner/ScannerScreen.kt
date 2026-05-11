@@ -78,8 +78,8 @@ fun ScannerScreen(
     }
 
     Scaffold(
-        topBar = { AppTopBar(title = "Quét hoá đơn", onBackClick = onBack) },
-        containerColor = Background
+        topBar = { AppTopBar(title = "Quét hoá đơn".tr, onBackClick = onBack) },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (val state = uiState) {
@@ -333,7 +333,7 @@ private fun ScanErrorView(message: String, onRetry: () -> Unit) {
             Text("Không nhận diện được hoá đơn", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Text(message, style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary), textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
-            PrimaryButton(text = "Thử lại", onClick = onRetry)
+            PrimaryButton(text = "Thử lại".tr, onClick = onRetry)
         }
     }
 }

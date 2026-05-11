@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/auth/LoginScreen.kt
@@ -108,14 +109,14 @@ fun LoginScreen(
             Spacer(Modifier.height(16.dp))
 
             Text(
-                text = "Chi Tiêu Thông Minh",
+                text = "Chi Tiêu Thông Minh".tr,
                 style = MaterialTheme.typography.displaySmall.copy(
                     color = Color.White,
                     letterSpacing = (-0.5).sp
                 )
             )
             Text(
-                text = "Quản lý tài chính cá nhân",
+                text = "Quản lý tài chính cá nhân".tr,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     color = Color.White.copy(alpha = 0.8f)
                 )
@@ -127,7 +128,7 @@ fun LoginScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = Surface),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
             ) {
                 Column(
@@ -135,12 +136,12 @@ fun LoginScreen(
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     Text(
-                        text = "Đăng nhập",
+                        text = "Đăng nhập".tr,
                         style = MaterialTheme.typography.headlineMedium
                     )
                     Text(
-                        text = "Nhập email và mật khẩu",
-                        style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                        text = "Nhập email và mật khẩu".tr,
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
 
                     Spacer(Modifier.height(4.dp))
@@ -148,7 +149,7 @@ fun LoginScreen(
                     AppTextField(
                         value = email,
                         onValueChange = { email = it; emailError = "" },
-                        placeholder = "Email",
+                        placeholder = "Email".tr,
                         leadingIcon = Icons.Outlined.Email,
                         keyboardType = KeyboardType.Email,
                         isError = emailError.isNotEmpty(),
@@ -158,7 +159,7 @@ fun LoginScreen(
                     AppTextField(
                         value = password,
                         onValueChange = { password = it; passwordError = "" },
-                        placeholder = "Mật khẩu",
+                        placeholder = "Mật khẩu".tr,
                         leadingIcon = Icons.Default.Lock,
                         isPassword = true,
                         imeAction = ImeAction.Done,
@@ -184,7 +185,7 @@ fun LoginScreen(
                     }
 
                     PrimaryButton(
-                        text = "Đăng nhập",
+                        text = "Đăng nhập".tr,
                         onClick = {
                             apiError = null
                             if (validate()) viewModel.login(email, password)
@@ -198,12 +199,12 @@ fun LoginScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Chưa có tài khoản? ",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                            text = "Chưa có tài khoản? ".tr,
+                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                         TextButton(onClick = onNavigateToRegister, contentPadding = PaddingValues(0.dp)) {
                             Text(
-                                text = "Đăng ký ngay",
+                                text = "Đăng ký ngay".tr,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = Primary
                             )

@@ -38,6 +38,7 @@ import com.example.myapplication.ui.theme.*
 
 
 @Composable
+
 fun BudgetScreen(
     onBack: () -> Unit = {},
     viewModel: BudgetViewModel = viewModel()
@@ -55,13 +56,13 @@ fun BudgetScreen(
         topBar = { AppTopBar(title = "Ngân sách", onBackClick = onBack) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                text = { Text("Thêm danh mục mới", style = MaterialTheme.typography.labelLarge.copy(color = Color.White)) },
+                text = { Text("Thêm danh mục mới".tr, style = MaterialTheme.typography.labelLarge.copy(color = Color.White)) },
                 icon = { Icon(Icons.Default.Add, contentDescription = null, tint = Color.White) },
                 onClick = { showAddDialog = true },
                 containerColor = Primary
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         if (uiState.isLoading) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -195,9 +196,9 @@ private fun AddBudgetDialog(
                     keyboardType = KeyboardType.Number
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlineButton(text = "Huỷ", onClick = onDismiss, modifier = Modifier.weight(1f))
+                    OutlineButton(text = "Huỷ".tr, onClick = onDismiss, modifier = Modifier.weight(1f))
                     PrimaryButton(
-                        text = "Tạo ngân sách",
+                        text = "Tạo ngân sách".tr,
                         onClick = {
                             val amt = amount.toDoubleOrNull() ?: 0.0
                             if (amt > 0) onConfirm(null, amt)

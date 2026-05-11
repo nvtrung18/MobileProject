@@ -105,7 +105,7 @@ fun AddEditTransactionScreen(
                 }
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -171,14 +171,14 @@ fun AddEditTransactionScreen(
                     AppTextField(
                         value = note,
                         onValueChange = { note = it },
-                        placeholder = "Nhập ghi chú...",
+                        placeholder = "Nhập ghi chú...".tr,
                         leadingIcon = Icons.Default.Notes,
                         singleLine = false
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(SurfaceVariant)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .clickable { showDatePicker = true }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -202,7 +202,7 @@ fun AddEditTransactionScreen(
             if (isEdit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PrimaryButton(
-                        text = "Lưu",
+                        text = "Lưu".tr,
                         onClick = {
                             validateAmount(amount).also { amountError = it }.let { err ->
                                 if (err.isEmpty()) viewModel.save(
@@ -216,10 +216,10 @@ fun AddEditTransactionScreen(
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        isLoading = isLoading
+                        isLoading = isActuallyLoading
                     )
                     OutlineButton(
-                        text = "Xóa",
+                        text = "Xóa".tr,
                         onClick = { showDeleteDialog = true },
                         modifier = Modifier.weight(1f),
                         color = Expense
@@ -227,7 +227,7 @@ fun AddEditTransactionScreen(
                 }
             } else {
                 PrimaryButton(
-                    text = "Lưu giao dịch",
+                    text = "Lưu giao dịch".tr,
                     onClick = {
                         validateAmount(amount).also { amountError = it }.let { err ->
                             if (err.isEmpty()) viewModel.save(
@@ -240,7 +240,7 @@ fun AddEditTransactionScreen(
                             )
                         }
                     },
-                    isLoading = isLoading
+                    isLoading = isActuallyLoading
                 )
             }
 
@@ -283,12 +283,12 @@ fun AddEditTransactionScreen(
                     showDeleteDialog = false
                     txId?.let { viewModel.delete(it) }
                 }) {
-                    Text("Xóa", color = Expense, fontWeight = FontWeight.SemiBold)
+                    Text("Xóa".tr, color = Expense, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Hủy") } },
             shape = RoundedCornerShape(24.dp),
-            containerColor = Surface
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
 }
@@ -348,7 +348,7 @@ private fun AmountInputSection(amount: String, onAmountChange: (String) -> Unit,
                     focusedContainerColor   = Color.White.copy(alpha = 0.7f),
                     unfocusedContainerColor = Color.White.copy(alpha = 0.5f)
                 ),
-                suffix = { Text("đ", style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)) }
+                suffix = { Text("đ", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) }
             )
             if (error.isNotEmpty()) Text(error, style = MaterialTheme.typography.bodySmall, color = Expense)
         }

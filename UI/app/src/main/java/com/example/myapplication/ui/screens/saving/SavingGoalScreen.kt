@@ -43,16 +43,16 @@ fun SavingGoalScreen(
     var selectedGoal    by remember { mutableStateOf<SavingsGoalResponse?>(null) }
 
     Scaffold(
-        topBar = { AppTopBar(title = "Mục tiêu tiết kiệm", onBackClick = onBack) },
+        topBar = { AppTopBar(title = "Mục tiêu tiết kiệm".tr, onBackClick = onBack) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                text = { Text("Tạo mục tiêu", style = MaterialTheme.typography.labelLarge.copy(color = Color.White)) },
+                text = { Text("Tạo mục tiêu".tr, style = MaterialTheme.typography.labelLarge.copy(color = Color.White)) },
                 icon = { Icon(Icons.Default.Add, contentDescription = null, tint = Color.White) },
                 onClick = { showAddDialog = true },
                 containerColor = Primary
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         if (uiState.isLoading) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -146,7 +146,7 @@ private fun SavingGoalCard(goal: SavingsGoalResponse, onClick: () -> Unit) {
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
                 color = if (isCompleted) Income else Primary,
-                trackColor = BorderLight
+                trackColor = MaterialTheme.colorScheme.outlineVariant
             )
             Text(
                 text = "${goal.progressPercent.toInt()}% hoàn thành",
@@ -195,9 +195,9 @@ private fun AddSavingGoalDialog(
                 AppTextField(value = deadline, onValueChange = { deadline = it }, placeholder = "Ngày hoàn thành (yyyy-MM-dd)", leadingIcon = Icons.Default.CalendarMonth)
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlineButton(text = "Huỷ", onClick = onDismiss, modifier = Modifier.weight(1f))
+                    OutlineButton(text = "Huỷ".tr, onClick = onDismiss, modifier = Modifier.weight(1f))
                     PrimaryButton(
-                        text = "Tạo mục tiêu",
+                        text = "Tạo mục tiêu".tr,
                         onClick = {
                             val amt = targetAmount.toDoubleOrNull() ?: 0.0
                             val dl = deadline.ifBlank {

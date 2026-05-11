@@ -56,9 +56,9 @@ fun TransactionHistoryScreen(
 
     Scaffold(
         topBar = {
-            AppTopBar(title = "Tất cả giao dịch", onBackClick = onBack)
+            AppTopBar(title = "Tất cả giao dịch".tr, onBackClick = onBack)
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -81,14 +81,14 @@ fun TransactionHistoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
-                placeholder = { Text("Tìm kiếm giao dịch...", color = TextHint) },
+                placeholder = { Text("Tìm kiếm giao dịch...".tr, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) },
                 leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Xóa", tint = TextSecondary)
+                            Icon(Icons.Default.Clear, contentDescription = "Xóa", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 },
@@ -96,9 +96,9 @@ fun TransactionHistoryScreen(
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Primary,
-                    unfocusedBorderColor = BorderLight,
-                    focusedContainerColor = Surface,
-                    unfocusedContainerColor = SurfaceVariant
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             )
 
@@ -124,10 +124,10 @@ fun TransactionHistoryScreen(
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = Primary,
                             selectedLabelColor = Color.White,
-                            labelColor = TextSecondary
+                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         border = FilterChipDefaults.filterChipBorder(
-                            borderColor = BorderLight,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant,
                             selectedBorderColor = Primary,
                             enabled = true,
                             selected = selectedFilter == index
@@ -190,7 +190,7 @@ private fun SummaryChip(
         Column {
             Text(text = label, style = MaterialTheme.typography.labelSmall.copy(color = color))
             Text(
-                text = formatVND(amount),
+                text = formatCurrency(amount),
                 style = MaterialTheme.typography.titleSmall.copy(
                     color = color,
                     fontWeight = FontWeight.Bold

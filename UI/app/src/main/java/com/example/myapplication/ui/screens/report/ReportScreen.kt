@@ -20,6 +20,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.data.network.model.CategoryExpenseResponse
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import androidx.compose.material3.MaterialTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/report/ReportScreen.kt
@@ -49,7 +52,7 @@ fun ReportScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Báo cáo",
+                title = "Báo cáo".tr,
                 onBackClick = onBack,
                 actions = {
                     IconButton(onClick = { showExportDialog = true }) {
@@ -58,7 +61,7 @@ fun ReportScreen(
                 }
             )
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -71,7 +74,7 @@ fun ReportScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SurfaceVariant)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(4.dp)
                 ) {
                     periods.forEachIndexed { index, period ->
@@ -80,14 +83,14 @@ fun ReportScreen(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(if (selectedPeriod == index) Primary else Color.Transparent)
-                                .clickable { selectedPeriod = index }
+                                .clickable { viewModel.selectPeriod(index) }
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = period,
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    color = if (selectedPeriod == index) Color.White else TextSecondary
+                                    color = if (selectedPeriod == index) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -108,7 +111,7 @@ fun ReportScreen(
                 AppCard(backgroundColor = PrimaryContainer) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column {
-                            Text("Số dư cuối kỳ", style = MaterialTheme.typography.bodyMedium.copy(color = Primary))
+                            Text("Số dư cuối kỳ".tr, style = MaterialTheme.typography.bodyMedium.copy(color = Primary))
                             Text(
                                 text = formatVNDFull(balance.toLong()),
                                 style = MaterialTheme.typography.headlineMedium.copy(color = if (balance >= 0) Income else Expense, fontWeight = FontWeight.Bold)
@@ -119,12 +122,12 @@ fun ReportScreen(
                 }
             }
 
-            // ── Bar chart placeholder ─────────────────────────────────────────
+            // ── Bar chart ─────────────────────────────────────────
             item {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Chi tiêu theo ngày", style = MaterialTheme.typography.titleMedium)
-                        SimpleBarChart()
+                        Text("Chi tiêu theo ngày (7 ngày gần nhất)".tr, style = MaterialTheme.typography.titleMedium)
+                        SimpleBarChart(reportData.dailySpending)
                     }
                 }
             }
@@ -156,6 +159,7 @@ fun ReportScreen(
             item { Spacer(Modifier.height(80.dp)) }
         }
     }
+
 
     if (showExportDialog) {
         ExportDialog(
@@ -189,7 +193,7 @@ private fun SummaryReportCard(label: String, amount: Long, color: Color, emoji: 
                 Text(text = label, style = MaterialTheme.typography.labelMedium.copy(color = color))
             }
             Text(
-                text = formatVND(amount),
+                text = formatCurrency(amount),
                 style = MaterialTheme.typography.titleLarge.copy(
                     color = color,
                     fontWeight = FontWeight.Bold
@@ -200,12 +204,12 @@ private fun SummaryReportCard(label: String, amount: Long, color: Color, emoji: 
 }
 
 @Composable
-private fun SimpleBarChart() {
+private fun SimpleBarChart(values: List<Float>) {
     // Mock weekly data
     val days = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
-    val values = listOf(0.3f, 0.6f, 0.4f, 0.8f, 0.5f, 0.9f, 0.2f)
-    val maxVal = 1_000_000L
-
+    // If we have fewer than 7 values, we pad it or just use what we have.
+    // The ViewModel provides 7 values.
+    
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -214,6 +218,7 @@ private fun SimpleBarChart() {
         verticalAlignment = Alignment.Bottom
     ) {
         days.forEachIndexed { index, day ->
+            val value = values.getOrElse(index) { 0f }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Bottom,
@@ -222,10 +227,10 @@ private fun SimpleBarChart() {
                 Box(
                     modifier = Modifier
                         .width(24.dp)
-                        .fillMaxHeight(values[index])
+                        .fillMaxHeight(value.coerceIn(0.01f, 1f)) // Show at least a tiny bit if > 0
                         .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                         .background(
-                            if (values[index] == values.max()) Primary
+                            if (value > 0 && value == values.maxOrNull()) Primary
                             else Primary.copy(alpha = 0.4f)
                         )
                 )
@@ -235,6 +240,7 @@ private fun SimpleBarChart() {
         }
     }
 }
+
 
 @Composable
 private fun CategoryBreakdownRow(name: String, amount: Long, percentage: Float) {
@@ -264,25 +270,24 @@ private fun ExportDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Xuất báo cáo", style = MaterialTheme.typography.headlineSmall)
+            Text("Xuất báo cáo".tr, style = MaterialTheme.typography.headlineSmall)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    "Chọn định dạng file bạn muốn xuất:",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                Text("Chọn định dạng file bạn muốn xuất:".tr,
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 ExportOption(
                     emoji = "📊",
-                    label = "Xuất file Excel (.xlsx)",
-                    subtitle = "Dữ liệu dạng bảng, dễ chỉnh sửa",
+                    label = "Xuất file Excel (.xlsx)".tr,
+                    subtitle = "Dữ liệu dạng bảng, dễ chỉnh sửa".tr,
                     color = Income,
                     onClick = onExportExcel
                 )
                 ExportOption(
                     emoji = "📄",
-                    label = "Xuất file PDF",
-                    subtitle = "Báo cáo hoàn chỉnh, dùng để in",
+                    label = "Xuất file PDF".tr,
+                    subtitle = "Báo cáo hoàn chỉnh, dùng để in".tr,
                     color = Expense,
                     onClick = onExportPDF
                 )
@@ -290,10 +295,10 @@ private fun ExportDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Huỷ") }
+            TextButton(onClick = onDismiss) { Text("Huỷ".tr) }
         },
         shape = RoundedCornerShape(24.dp),
-        containerColor = Surface
+        containerColor = MaterialTheme.colorScheme.surface
     )
 }
 
