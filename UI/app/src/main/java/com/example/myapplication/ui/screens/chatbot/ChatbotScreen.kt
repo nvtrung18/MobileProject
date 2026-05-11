@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import java.util.UUID
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/chatbot/ChatbotScreen.kt
@@ -128,7 +129,7 @@ fun ChatbotScreen(onBack: () -> Unit = {}) {
                                 onConfirm = {
                                     // TODO: POST /api/Transactions/Create
                                     messages = messages + ChatMessage(
-                                        id = System.currentTimeMillis().toString(),
+                                        id = UUID.randomUUID().toString(),
                                         content = "✅ Đã thêm giao dịch thành công!",
                                         type = MessageType.BOT
                                     )
@@ -155,7 +156,7 @@ fun ChatbotScreen(onBack: () -> Unit = {}) {
                 onSend = {
                     if (inputText.isNotEmpty()) {
                         val userMsg = ChatMessage(
-                            id = System.currentTimeMillis().toString(),
+                            id = UUID.randomUUID().toString(),
                             content = inputText,
                             type = MessageType.USER
                         )
@@ -185,7 +186,7 @@ private fun generateMockResponse(query: String): ChatMessage {
         val amount = (match?.groupValues?.get(1)?.toLongOrNull() ?: 50) *
                 if (query.contains("k")) 1_000 else 1
         ChatMessage(
-            id = System.currentTimeMillis().toString(),
+            id = UUID.randomUUID().toString(),
             content = "Giao dịch được đề xuất",
             type = MessageType.TRANSACTION_SUGGESTION,
             transactionSuggestion = TransactionSuggestion(
@@ -196,13 +197,13 @@ private fun generateMockResponse(query: String): ChatMessage {
         )
     } else if (query.contains("tháng") || query.contains("hôm nay") || query.contains("chi tiêu")) {
         ChatMessage(
-            id = System.currentTimeMillis().toString(),
+            id = UUID.randomUUID().toString(),
             content = "📊 **Tháng này bạn đã chi tiêu:**\n• Ăn uống: 500,000đ\n• Đi lại: 200,000đ\n• Mua sắm: 300,000đ\n\n**Tổng chi: 1,000,000đ**\n\nBạn đang chi tiêu hợp lý 👍",
             type = MessageType.BOT
         )
     } else {
         ChatMessage(
-            id = System.currentTimeMillis().toString(),
+            id = UUID.randomUUID().toString(),
             content = "Mình chưa hiểu yêu cầu của bạn. Bạn có thể thử:\n• 'Ăn trưa 50k'\n• 'Tháng này tôi chi bao nhiêu?'\n• 'Gợi ý tiết kiệm'",
             type = MessageType.BOT
         )
