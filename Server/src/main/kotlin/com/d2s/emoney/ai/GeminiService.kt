@@ -1,7 +1,7 @@
 package com.d2s.emoney.ai
 
 import com.d2s.emoney.dto.ParseReceiptResponse
-import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -17,11 +17,11 @@ import org.springframework.http.*
  */
 @Service
 class GeminiService(
-    @Value("\${gemini.api-key:}") private val apiKey: String,
-    private val mapper: ObjectMapper
+    @Value("\${gemini.api-key:}") private val apiKey: String
 ) {
-    private val log  = LoggerFactory.getLogger(GeminiService::class.java)
-    private val http = RestTemplate()
+    private val log    = LoggerFactory.getLogger(GeminiService::class.java)
+    private val http   = RestTemplate()
+    private val mapper = jacksonObjectMapper()
 
     private val endpoint =
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="
