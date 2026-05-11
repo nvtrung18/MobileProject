@@ -1,0 +1,388 @@
+﻿Initialized native services in: C:\Users\ADMIN\.gradle\native
+Initialized jansi services in: C:\Users\ADMIN\.gradle\native
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Received JVM installation metadata from 'C:\Program Files\Java\jdk-22': {JAVA_HOME=C:\Program Files\Java\jdk-22, JAVA_VERSION=22.0.2, JAVA_VENDOR=Oracle Corporation, RUNTIME_NAME=Java(TM) SE Runtime Environment, RUNTIME_VERSION=22.0.2+9-70, VM_NAME=Java HotSpot(TM) 64-Bit Server VM, VM_VERSION=22.0.2+9-70, VM_VENDOR=Oracle Corporation, OS_ARCH=amd64}
+Starting process 'command 'C:\Users\ADMIN\.jdks\jbr-17.0.14\bin\java.exe''. Working directory: C:\Users\ADMIN\.gradle\.tmp\tmp-jvm14300270693787389011probe Command: C:\Users\ADMIN\.jdks\jbr-17.0.14\bin\java.exe -Xmx32m -Xms32m -cp . JavaProbe
+Successfully started process 'command 'C:\Users\ADMIN\.jdks\jbr-17.0.14\bin\java.exe''
+Received JVM installation metadata from 'C:\Users\ADMIN\.jdks\jbr-17.0.14': {JAVA_HOME=C:\Users\ADMIN\.jdks\jbr-17.0.14, JAVA_VERSION=17.0.14, JAVA_VENDOR=JetBrains s.r.o., RUNTIME_NAME=OpenJDK Runtime Environment, RUNTIME_VERSION=17.0.14+1-b1367.22, VM_NAME=OpenJDK 64-Bit Server VM, VM_VERSION=17.0.14+1-b1367.22, VM_VENDOR=JetBrains s.r.o., OS_ARCH=amd64}
+Starting process 'command 'C:\Program Files\Java\jdk-21\bin\java.exe''. Working directory: C:\Users\ADMIN\.gradle\.tmp\tmp-jvm11719231363461039685probe Command: C:\Program Files\Java\jdk-21\bin\java.exe -Xmx32m -Xms32m -cp . JavaProbe
+Successfully started process 'command 'C:\Program Files\Java\jdk-21\bin\java.exe''
+Received JVM installation metadata from 'C:\Program Files\Java\jdk-21': {JAVA_HOME=C:\Program Files\Java\jdk-21, JAVA_VERSION=21.0.4, JAVA_VENDOR=Oracle Corporation, RUNTIME_NAME=Java(TM) SE Runtime Environment, RUNTIME_VERSION=21.0.4+8-LTS-274, VM_NAME=Java HotSpot(TM) 64-Bit Server VM, VM_VERSION=21.0.4+8-LTS-274, VM_VENDOR=Oracle Corporation, OS_ARCH=amd64}
+Starting process 'Gradle build daemon'. Working directory: C:\Users\ADMIN\.gradle\daemon\9.3.1 Command: C:\Program Files\Java\jdk-21\bin\java.exe --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.prefs/java.util.prefs=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.prefs/java.util.prefs=ALL-UNNAMED --add-opens=java.base/java.nio.charset=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.xml/javax.xml.namespace=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError -Xmx4096m -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant -cp C:\Users\ADMIN\.gradle\wrapper\dists\gradle-9.3.1-bin\23ovyewtku6u96viwx3xl3oks\gradle-9.3.1\lib\gradle-daemon-main-9.3.1.jar -javaagent:C:\Users\ADMIN\.gradle\wrapper\dists\gradle-9.3.1-bin\23ovyewtku6u96viwx3xl3oks\gradle-9.3.1\lib\agents\gradle-instrumentation-agent-9.3.1.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.3.1
+Successfully started process 'Gradle build daemon'
+An attempt to start the daemon took 1.207 secs.
+The client will now receive all logging from the daemon (pid: 2452). The daemon log file: C:\Users\ADMIN\.gradle\daemon\9.3.1\daemon-2452.out.log
+Daemon will be stopped at the end of the build 
+Using 12 worker leases.
+Operational build model parameters: {requiresToolingModels=false, parallelProjectExecution=true, configureOnDemand=false, configurationCache=false, configurationCacheParallelStore=false, configurationCacheParallelLoad=true, isolatedProjects=false, parallelProjectConfiguration=false, intermediateModelCache=false, parallelToolingApiActions=true, invalidateCoupledProjects=false, modelAsProjectDependency=false, resilientModelBuilding=false}
+Received JVM installation metadata from 'C:\Program Files\Java\jdk-21': {JAVA_HOME=C:\Program Files\Java\jdk-21, JAVA_VERSION=21.0.4, JAVA_VENDOR=Oracle Corporation, RUNTIME_NAME=Java(TM) SE Runtime Environment, RUNTIME_VERSION=21.0.4+8-LTS-274, VM_NAME=Java HotSpot(TM) 64-Bit Server VM, VM_VERSION=21.0.4+8-LTS-274, VM_VENDOR=Oracle Corporation, OS_ARCH=amd64}
+Watching the file system is configured to be enabled if available
+Now considering [D:\MobileProject\UI] as hierarchies to watch
+File system watching is active
+Starting Build
+Resolved plugin [id: 'org.gradle.toolchains.foojay-resolver-convention', version: '1.0.0']
+Settings evaluated using settings file 'D:\MobileProject\UI\settings.gradle.kts'.
+Using local directory build cache for the root build (location = C:\Users\ADMIN\.gradle\caches\build-cache-1, remove unused entries = after 7 days).
+Projects loaded. Root project using build file 'D:\MobileProject\UI\build.gradle.kts'.
+Included projects: [root project 'My Application', project ':app']
+
+> Configure project :
+Evaluating root project 'My Application' using build file 'D:\MobileProject\UI\build.gradle.kts'.
+Resolved plugin [id: 'com.android.application', version: '8.5.2', apply: false]
+Resolved plugin [id: 'org.jetbrains.kotlin.android', version: '2.0.21', apply: false]
+Resolved plugin [id: 'org.jetbrains.kotlin.plugin.compose', version: '2.0.21', apply: false]
+Resolved plugin [id: 'org.jetbrains.kotlin.kapt', version: '2.0.21', apply: false]
+
+> Configure project :app
+Evaluating project ':app' using build file 'D:\MobileProject\UI\app\build.gradle.kts'.
+Resolved plugin [id: 'com.android.application', version: '8.5.2']
+Resolved plugin [id: 'org.jetbrains.kotlin.android', version: '2.0.21']
+Resolved plugin [id: 'org.jetbrains.kotlin.plugin.compose', version: '2.0.21']
+Resolved plugin [id: 'org.jetbrains.kotlin.kapt', version: '2.0.21']
+Using default execution profile
+Using Kotlin Gradle Plugin gradle85 variant
+Detected Android Gradle Plugin compose compiler configuration
+Detected Android Gradle Plugin compose compiler configuration
+Detected Android Gradle Plugin compose compiler configuration
+Detected Android Gradle Plugin compose compiler configuration
+Detected Android Gradle Plugin compose compiler configuration
+All projects evaluated.
+Task name matched 'assembleDebug'
+Selected primary task 'assembleDebug' from project :
+WARNING: We recommend using a newer Android Gradle plugin to use compileSdk = 35
+
+This Android Gradle plugin (8.5.2) was tested up to compileSdk = 34.
+
+You are strongly encouraged to update your project to use a newer
+Android Gradle plugin that has been tested with compileSdk = 35.
+
+If you are already using the latest version of the Android Gradle plugin,
+you may need to wait until a newer version with support for compileSdk = 35 is available.
+
+For more information refer to the compatibility table:
+https://d.android.com/r/tools/api-level-support
+
+To suppress this warning, add/update
+    android.suppressUnsupportedCompileSdk=35
+to this project's gradle.properties.
+Tasks to be executed: [task ':app:preBuild', task ':app:preDebugBuild', task ':app:mergeDebugNativeDebugMetadata', task ':app:checkKotlinGradlePluginConfigurationErrors', task ':app:checkDebugAarMetadata', task ':app:generateDebugResValues', task ':app:mapDebugSourceSetPaths', task ':app:generateDebugResources', task ':app:mergeDebugResources', task ':app:packageDebugResources', task ':app:parseDebugLocalResources', task ':app:createDebugCompatibleScreenManifests', task ':app:extractDeepLinksDebug', task ':app:processDebugMainManifest', task ':app:processDebugManifest', task ':app:processDebugManifestForPackage', task ':app:processDebugResources', task ':app:kaptGenerateStubsDebugKotlin', task ':app:kaptDebugKotlin', task ':app:compileDebugKotlin', task ':app:javaPreCompileDebug', task ':app:compileDebugJavaWithJavac', task ':app:mergeDebugShaders', task ':app:compileDebugShaders', task ':app:generateDebugAssets', task ':app:mergeDebugAssets', task ':app:compressDebugAssets', task ':app:processDebugJavaRes', task ':app:mergeDebugJavaResource', task ':app:checkDebugDuplicateClasses', task ':app:desugarDebugFileDependencies', task ':app:mergeDebugStartupProfile', task ':app:mergeExtDexDebug', task ':app:mergeLibDexDebug', task ':app:dexBuilderDebug', task ':app:mergeProjectDexDebug', task ':app:mergeDebugJniLibFolders', task ':app:mergeDebugNativeLibs', task ':app:stripDebugDebugSymbols', task ':app:validateSigningDebug', task ':app:writeDebugAppMetadata', task ':app:writeDebugSigningConfigVersions', task ':app:packageDebug', task ':app:createDebugApkListingFileRedirect', task ':app:assembleDebug']
+Tasks that were excluded: []
+Resolve mutations for :app:preBuild (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:preBuild (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:preBuild UP-TO-DATE
+Skipping task ':app:preBuild' as it has no actions.
+Resolve mutations for :app:preDebugBuild (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:preDebugBuild (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:preDebugBuild UP-TO-DATE
+Skipping task ':app:preDebugBuild' as it has no actions.
+Resolve mutations for :app:mergeDebugNativeDebugMetadata (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:mergeDebugNativeDebugMetadata (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+Skipping task ':app:mergeDebugNativeDebugMetadata' as it has no source files and no previous output files.
+Resolve mutations for :app:checkKotlinGradlePluginConfigurationErrors (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:checkKotlinGradlePluginConfigurationErrors (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':app:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :app:checkDebugAarMetadata (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:checkDebugAarMetadata (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+Caching disabled for task ':app:checkDebugAarMetadata' because:
+  Caching has been disabled for the task
+Skipping task ':app:checkDebugAarMetadata' as it is up-to-date.
+Resolve mutations for :app:generateDebugResValues (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:generateDebugResValues (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:generateDebugResValues UP-TO-DATE
+Build cache key for task ':app:generateDebugResValues' is 3047c23eef3dac6b8833df26bbfb8ec7
+Skipping task ':app:generateDebugResValues' as it is up-to-date.
+Resolve mutations for :app:mapDebugSourceSetPaths (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:mapDebugSourceSetPaths (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+Caching disabled for task ':app:mapDebugSourceSetPaths' because:
+  Caching has been disabled for the task
+Skipping task ':app:mapDebugSourceSetPaths' as it is up-to-date.
+Resolve mutations for :app:generateDebugResources (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:generateDebugResources (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:generateDebugResources UP-TO-DATE
+Build cache key for task ':app:generateDebugResources' is 907b8095c1d85589decf4e3e81d6264b
+Skipping task ':app:generateDebugResources' as it is up-to-date.
+Resolve mutations for :app:mergeDebugResources (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:mergeDebugResources (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:mergeDebugResources UP-TO-DATE
+Build cache key for task ':app:mergeDebugResources' is 9e6b4cc229fa605cf701e663ffa0480b
+Skipping task ':app:mergeDebugResources' as it is up-to-date.
+Resolve mutations for :app:packageDebugResources (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:packageDebugResources (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:packageDebugResources UP-TO-DATE
+Build cache key for task ':app:packageDebugResources' is 1890164ba97bdb9e6137d606b534ba6f
+Skipping task ':app:packageDebugResources' as it is up-to-date.
+Resolve mutations for :app:parseDebugLocalResources (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:parseDebugLocalResources (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:parseDebugLocalResources UP-TO-DATE
+Build cache key for task ':app:parseDebugLocalResources' is 136a1d4c31df53c7d8f491d28ffa1250
+Skipping task ':app:parseDebugLocalResources' as it is up-to-date.
+Resolve mutations for :app:createDebugCompatibleScreenManifests (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:createDebugCompatibleScreenManifests (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+Caching disabled for task ':app:createDebugCompatibleScreenManifests' because:
+  Caching has been disabled for the task
+Skipping task ':app:createDebugCompatibleScreenManifests' as it is up-to-date.
+Resolve mutations for :app:extractDeepLinksDebug (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:extractDeepLinksDebug (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+Build cache key for task ':app:extractDeepLinksDebug' is 83f8a68a7c7f74b4090a7e1b72edf7e2
+Skipping task ':app:extractDeepLinksDebug' as it is up-to-date.
+Resolve mutations for :app:processDebugMainManifest (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:processDebugMainManifest (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:processDebugMainManifest UP-TO-DATE
+Build cache key for task ':app:processDebugMainManifest' is b806eb5e25d359aa5e21cf191e96bd66
+Skipping task ':app:processDebugMainManifest' as it is up-to-date.
+Resolve mutations for :app:processDebugManifest (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:processDebugManifest (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:processDebugManifest UP-TO-DATE
+Build cache key for task ':app:processDebugManifest' is d6b087a451cecd9f67ef76517a1133f3
+Skipping task ':app:processDebugManifest' as it is up-to-date.
+Resolve mutations for :app:processDebugManifestForPackage (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:processDebugManifestForPackage (Thread[#98,Execution worker Thread 3,5,main]) started.
+
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+Custom actions are attached to task ':app:processDebugManifestForPackage'.
+Build cache key for task ':app:processDebugManifestForPackage' is 5dcf8b2720a4d854b54d85966b87727e
+Skipping task ':app:processDebugManifestForPackage' as it is up-to-date.
+Resolve mutations for :app:processDebugResources (Thread[#98,Execution worker Thread 3,5,main]) started.
+:app:processDebugResources (Thread[#102,Execution worker Thread 7,5,main]) started.
+
+> Task :app:processDebugResources UP-TO-DATE
+Build cache key for task ':app:processDebugResources' is e569d4182c9ea258d127155fe4b5b8ba
+Skipping task ':app:processDebugResources' as it is up-to-date.
+Resolve mutations for :app:kaptGenerateStubsDebugKotlin (Thread[#102,Execution worker Thread 7,5,main]) started.
+:app:kaptGenerateStubsDebugKotlin (Thread[#102,Execution worker Thread 7,5,main]) started.
+Resolve mutations for :app:javaPreCompileDebug (Thread[#96,Execution worker,5,main]) started.
+:app:javaPreCompileDebug (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:javaPreCompileDebug UP-TO-DATE
+Build cache key for task ':app:javaPreCompileDebug' is 69c0854385fa95c9604934ece621f30f
+Skipping task ':app:javaPreCompileDebug' as it is up-to-date.
+Resolve mutations for :app:mergeDebugShaders (Thread[#96,Execution worker,5,main]) started.
+:app:mergeDebugShaders (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:mergeDebugShaders UP-TO-DATE
+Caching disabled for task ':app:mergeDebugShaders' because:
+  Simple merging task
+Skipping task ':app:mergeDebugShaders' as it is up-to-date.
+Resolve mutations for :app:compileDebugShaders (Thread[#96,Execution worker,5,main]) started.
+:app:compileDebugShaders (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:compileDebugShaders NO-SOURCE
+Skipping task ':app:compileDebugShaders' as it has no source files and no previous output files.
+Resolve mutations for :app:generateDebugAssets (Thread[#96,Execution worker,5,main]) started.
+:app:generateDebugAssets (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:generateDebugAssets UP-TO-DATE
+Skipping task ':app:generateDebugAssets' as it has no actions.
+Resolve mutations for :app:mergeDebugAssets (Thread[#96,Execution worker,5,main]) started.
+:app:mergeDebugAssets (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:mergeDebugAssets UP-TO-DATE
+Caching disabled for task ':app:mergeDebugAssets' because:
+  Simple merging task
+Skipping task ':app:mergeDebugAssets' as it is up-to-date.
+Resolve mutations for :app:compressDebugAssets (Thread[#96,Execution worker,5,main]) started.
+:app:compressDebugAssets (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:compressDebugAssets UP-TO-DATE
+Build cache key for task ':app:compressDebugAssets' is 44d30d9a0751a3fc4dc2186e76f2f1b1
+Skipping task ':app:compressDebugAssets' as it is up-to-date.
+Resolve mutations for :app:checkDebugDuplicateClasses (Thread[#96,Execution worker,5,main]) started.
+:app:checkDebugDuplicateClasses (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+Caching disabled for task ':app:checkDebugDuplicateClasses' because:
+  Caching has been disabled for the task
+Skipping task ':app:checkDebugDuplicateClasses' as it is up-to-date.
+Resolve mutations for :app:desugarDebugFileDependencies (Thread[#96,Execution worker,5,main]) started.
+:app:desugarDebugFileDependencies (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+Build cache key for task ':app:desugarDebugFileDependencies' is 18697103dc98a093935e3be133436759
+Skipping task ':app:desugarDebugFileDependencies' as it is up-to-date.
+Resolve mutations for :app:mergeDebugStartupProfile (Thread[#96,Execution worker,5,main]) started.
+:app:mergeDebugStartupProfile (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:mergeDebugStartupProfile UP-TO-DATE
+Caching disabled for task ':app:mergeDebugStartupProfile' because:
+  Simple merging task
+Skipping task ':app:mergeDebugStartupProfile' as it is up-to-date.
+Resolve mutations for :app:mergeExtDexDebug (Thread[#96,Execution worker,5,main]) started.
+:app:mergeExtDexDebug (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:mergeExtDexDebug UP-TO-DATE
+Build cache key for task ':app:mergeExtDexDebug' is 47ccbb65a898f8471585031cd12ea795
+Skipping task ':app:mergeExtDexDebug' as it is up-to-date.
+Resolve mutations for :app:mergeLibDexDebug (Thread[#96,Execution worker,5,main]) started.
+:app:mergeLibDexDebug (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:mergeLibDexDebug UP-TO-DATE
+Build cache key for task ':app:mergeLibDexDebug' is d456f00869746bac61f5e8dd4e1d29c8
+Skipping task ':app:mergeLibDexDebug' as it is up-to-date.
+Resolve mutations for :app:mergeDebugJniLibFolders (Thread[#96,Execution worker,5,main]) started.
+:app:mergeDebugJniLibFolders (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+Caching disabled for task ':app:mergeDebugJniLibFolders' because:
+  Simple merging task
+Skipping task ':app:mergeDebugJniLibFolders' as it is up-to-date.
+Resolve mutations for :app:mergeDebugNativeLibs (Thread[#96,Execution worker,5,main]) started.
+:app:mergeDebugNativeLibs (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+Caching disabled for task ':app:mergeDebugNativeLibs' because:
+  Caching has been disabled for the task
+Skipping task ':app:mergeDebugNativeLibs' as it is up-to-date.
+Resolve mutations for :app:stripDebugDebugSymbols (Thread[#96,Execution worker,5,main]) started.
+:app:stripDebugDebugSymbols (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+Caching disabled for task ':app:stripDebugDebugSymbols' because:
+  Caching has been disabled for the task
+Skipping task ':app:stripDebugDebugSymbols' as it is up-to-date.
+Resolve mutations for :app:validateSigningDebug (Thread[#96,Execution worker,5,main]) started.
+:app:validateSigningDebug (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:validateSigningDebug UP-TO-DATE
+Caching disabled for task ':app:validateSigningDebug' because:
+  Caching has been disabled for the task
+Skipping task ':app:validateSigningDebug' as it is up-to-date.
+Resolve mutations for :app:writeDebugAppMetadata (Thread[#96,Execution worker,5,main]) started.
+:app:writeDebugAppMetadata (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+Caching disabled for task ':app:writeDebugAppMetadata' because:
+  Caching has been disabled for the task
+Skipping task ':app:writeDebugAppMetadata' as it is up-to-date.
+Resolve mutations for :app:writeDebugSigningConfigVersions (Thread[#96,Execution worker,5,main]) started.
+:app:writeDebugSigningConfigVersions (Thread[#96,Execution worker,5,main]) started.
+
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+Caching disabled for task ':app:writeDebugSigningConfigVersions' because:
+  Caching has been disabled for the task
+Skipping task ':app:writeDebugSigningConfigVersions' as it is up-to-date.
+
+> Task :app:kaptGenerateStubsDebugKotlin
+Build cache key for task ':app:kaptGenerateStubsDebugKotlin' is 9c9b2021f980c8e824f3afa572539f6f
+Task ':app:kaptGenerateStubsDebugKotlin' is not up-to-date because:
+  Task has failed previously.
+The input changes require a full rebuild for incremental task ':app:kaptGenerateStubsDebugKotlin'.
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\main\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\kotlin', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+file or directory 'D:\MobileProject\UI\app\src\debug\java', not found
+Using Kotlin/JVM incremental compilation
+[KOTLIN] Kotlin compilation 'jdkHome' argument: null
+i: starting the daemon as: C:\Program Files\Java\jdk-21\bin\java -cp C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-compiler-embeddable\2.0.21\79346ed53db48b18312a472602eb5c057070c54d\kotlin-compiler-embeddable-2.0.21.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-stdlib\2.0.21\618b539767b4899b4660a83006e052b63f1db551\kotlin-stdlib-2.0.21.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-script-runtime\2.0.21\c9b044380ad41f89aa89aa896c2d32a8c0b2129d\kotlin-script-runtime-2.0.21.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-reflect\1.6.10\1cbe9c92c12a94eea200d23c2bbaedaf3daf5132\kotlin-reflect-1.6.10.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-daemon-embeddable\2.0.21\c9e933b23287de9b5a17e2116b4657bb91aea72c\kotlin-daemon-embeddable-2.0.21.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.intellij.deps\trove4j\1.0.20200330\3afb14d5f9ceb459d724e907a21145e8ff394f02\trove4j-1.0.20200330.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlinx\kotlinx-coroutines-core-jvm\1.6.4\2c997cd1c0ef33f3e751d3831929aeff1390cb30\kotlinx-coroutines-core-jvm-1.6.4.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains\annotations\13.0\919f0dfe192fb4e063e7dacadee7f8bb9a2672a9\annotations-13.0.jar -Djava.awt.headless=true -Djava.rmi.server.hostname=127.0.0.1 -Xmx4096m -XX:MaxMetaspaceSize=512m -XX:ReservedCodeCacheSize=320m -Dkotlin.environment.keepalive -ea -XX:+UseCodeCacheFlushing -XX:+UseParallelGC --add-exports java.base/sun.nio.ch=ALL-UNNAMED org.jetbrains.kotlin.daemon.KotlinCompileDaemon --daemon-runFilesPath C:\Users\ADMIN\AppData\Local\kotlin\daemon --daemon-autoshutdownIdleSeconds=7200 --daemon-compilerClasspath C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-compiler-embeddable\2.0.21\79346ed53db48b18312a472602eb5c057070c54d\kotlin-compiler-embeddable-2.0.21.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-stdlib\2.0.21\618b539767b4899b4660a83006e052b63f1db551\kotlin-stdlib-2.0.21.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-script-runtime\2.0.21\c9b044380ad41f89aa89aa896c2d32a8c0b2129d\kotlin-script-runtime-2.0.21.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-reflect\1.6.10\1cbe9c92c12a94eea200d23c2bbaedaf3daf5132\kotlin-reflect-1.6.10.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-daemon-embeddable\2.0.21\c9e933b23287de9b5a17e2116b4657bb91aea72c\kotlin-daemon-embeddable-2.0.21.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.intellij.deps\trove4j\1.0.20200330\3afb14d5f9ceb459d724e907a21145e8ff394f02\trove4j-1.0.20200330.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlinx\kotlinx-coroutines-core-jvm\1.6.4\2c997cd1c0ef33f3e751d3831929aeff1390cb30\kotlinx-coroutines-core-jvm-1.6.4.jar;C:\Users\ADMIN\.gradle\caches\modules-2\files-2.1\org.jetbrains\annotations\13.0\919f0dfe192fb4e063e7dacadee7f8bb9a2672a9\annotations-13.0.jar
+i: #1 retrying connecting to the daemon 
+Options for KOTLIN DAEMON: IncrementalCompilationOptions(super=CompilationOptions(compilerMode=INCREMENTAL_COMPILER, targetPlatform=JVM, reportCategories=[0, 3], reportSeverity=2, requestedCompilationResults=[0], kotlinScriptExtensions=[]), areFileChangesKnown=false, modifiedFiles=null, deletedFiles=null, classpathChanges=NotAvailableForNonIncrementalRun, workingDir=D:\MobileProject\UI\app\build\kotlin\kaptGenerateStubsDebugKotlin\cacheable, multiModuleICSettings=MultiModuleICSettings(buildHistoryFile=D:\MobileProject\UI\app\build\kotlin\kaptGenerateStubsDebugKotlin\local-state\build-history.bin, useModuleDetection=true), usePreciseJavaTracking=true, icFeatures=IncrementalCompilationFeatures(withAbiSnapshot=false, preciseCompilationResultsBackup=true, keepIncrementalCompilationCachesInMemory=true, enableUnsafeIncrementalCompilationForMultiplatform=false), outputFiles=[D:\MobileProject\UI\app\build\tmp\kapt3\incrementalData\debug, D:\MobileProject\UI\app\build\tmp\kapt3\stubs\debug, D:\MobileProject\UI\app\build\kotlin\kaptGenerateStubsDebugKotlin\cacheable, D:\MobileProject\UI\app\build\kotlin\kaptGenerateStubsDebugKotlin\local-state])
+w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+Finished executing kotlin compiler using DAEMON strategy
+
+> Task :app:kaptGenerateStubsDebugKotlin FAILED
+.\gradlew : e: Could not load module <Error module>
+At line:1 char:1
++ .\gradlew assembleDebug --no-daemon --info 2>&1 | Out-File -FilePath  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (e: Could not load module <Error module>:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[Incubating] Problems report is available at: file:///D:/MobileProject/UI/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:kaptGenerateStubsDebugKotlin'.
+> A failure occurred while executing 
+org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 19s
+29 actionable tasks: 1 executed, 28 up-to-date
+Watched directory hierarchies: [D:\MobileProject\UI]
