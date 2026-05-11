@@ -1,6 +1,7 @@
 package com.example.myapplication.data.network
 
 import com.example.myapplication.data.network.model.*
+import retrofit2.Call
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -12,6 +13,10 @@ interface ApiService {
 
     @POST("api/auth/register")
     suspend fun register(@Body request: RegisterRequest): Response<ApiResponse<AuthResponse>>
+
+    /** Synchronous (non-suspend) call used by the OkHttp Authenticator on its own thread */
+    @POST("api/auth/refresh")
+    fun refreshToken(@Body request: RefreshTokenRequest): Call<RefreshResponse>
 
     // ── Statistics / Dashboard ────────────────────────────────────────────────
     @GET("api/statistics/dashboard")
