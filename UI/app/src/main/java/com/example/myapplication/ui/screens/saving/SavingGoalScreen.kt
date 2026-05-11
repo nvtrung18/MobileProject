@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.data.network.model.SavingsGoalResponse
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.utils.L
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -47,10 +48,10 @@ fun SavingGoalScreen(
     val currency by settingsStore.currency.collectAsState(initial = "VND")
 
     Scaffold(
-        topBar = { AppTopBar(title = "Mục tiêu tiết kiệm", onBackClick = onBack) },
+        topBar = { AppTopBar(title = L.s("savings"), onBackClick = onBack) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                text = { Text("Tạo mục tiêu", style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.onPrimary)) },
+                text = { Text(L.s("goals"), style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.onPrimary)) },
                 icon = { Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary) },
                 onClick = { showAddDialog = true },
                 containerColor = MaterialTheme.colorScheme.primary
@@ -162,6 +163,7 @@ private fun SavingGoalCard(goal: SavingsGoalResponse, currency: String, onClick:
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddSavingGoalDialog(
     currency: String,
@@ -170,14 +172,15 @@ private fun AddSavingGoalDialog(
 ) {
     var name         by remember { mutableStateOf("") }
     var targetAmount by remember { mutableStateOf("") }
-    var deadline     by remember { mutableStateOf("") }  // yyyy-MM-dd
+    var deadline     by remember { mutableStateOf(LocalDate.now().plusYears(1)) }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(16.dp)) {
             Column(modifier = Modifier.padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Thêm mục tiêu tiết kiệm", style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface))
+                Text(L.s("add_tx"), style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface))
 
-                Text("Gợi ý phổ biến", style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                Text(L.s("category"), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
                     modifier = Modifier.height(100.dp),
@@ -198,18 +201,55 @@ private fun AddSavingGoalDialog(
                 }
 
                 AppTextField(value = name, onValueChange = { name = it }, placeholder = "Tên mục tiêu", leadingIcon = Icons.Default.Flag)
-                AppTextField(value = targetAmount, onValueChange = { targetAmount = it.filter { c -> c.isDigit() } }, placeholder = "Số tiền mục tiêu ($currency)", leadingIcon = Icons.Default.AttachMoney, keyboardType = KeyboardType.Number)
-                AppTextField(value = deadline, onValueChange = { deadline = it }, placeholder = "Ngày hoàn thành (yyyy-MM-dd)", leadingIcon = Icons.Default.CalendarMonth)
+                AppTextField(value = targetAmount, onValueChange = { targetAmount = it.filter { c -> c.isDigit() } }, placeholder = L.s("amount"), leadingIcon = Icons.Default.AttachMoney, keyboardType = KeyboardType.Number)
+                
+                // Date Picker Trigger
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { showDatePicker = true }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Column {
+                            Text(L.s("date"), style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                            Text(deadline.format(DateTimeFormatter.ISO_LOCAL_DATE), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface))
+                        }
+                    }
+                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+
+                if (showDatePicker) {
+                    val dpState = rememberDatePickerState(
+                        initialSelectedDateMillis = deadline.toEpochDay() * 86_400_000L
+                    )
+                    DatePickerDialog(
+                        onDismissRequest = { showDatePicker = false },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                dpState.selectedDateMillis?.let {
+                                    deadline = LocalDate.ofEpochDay(it / 86_400_000L)
+                                }
+                                showDatePicker = false
+                            }) { Text("Chọn") }
+                        },
+                        dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(L.s("cancel")) } }
+                    ) {
+                        DatePicker(state = dpState)
+                    }
+                }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlineButton(text = "Huỷ", onClick = onDismiss, modifier = Modifier.weight(1f))
+                    OutlineButton(text = L.s("cancel"), onClick = onDismiss, modifier = Modifier.weight(1f))
                     PrimaryButton(
-                        text = "Tạo mục tiêu",
+                        text = L.s("save"),
                         onClick = {
                             val amt = targetAmount.toDoubleOrNull() ?: 0.0
-                            val dl = deadline.ifBlank {
-                                LocalDate.now().plusYears(1).format(DateTimeFormatter.ISO_LOCAL_DATE)
-                            }
+                            val dl = deadline.format(DateTimeFormatter.ISO_LOCAL_DATE)
                             if (name.isNotEmpty() && amt > 0) onConfirm(name, amt, dl)
                         },
                         modifier = Modifier.weight(1f)
@@ -252,13 +292,13 @@ private fun EditSavingGoalDialog(
                 AppTextField(value = inputAmount, onValueChange = { inputAmount = it.filter { c -> c.isDigit() } }, placeholder = "Số tiền", leadingIcon = Icons.Default.AttachMoney, keyboardType = KeyboardType.Number)
 
                 PrimaryButton(
-                    text = "➕ Nạp tiền",
+                    text = "➕ ${L.s("income")}",
                     onClick = {
                         val amt = inputAmount.toDoubleOrNull() ?: 0.0
                         if (amt > 0) onContribute(amt)
                     }
                 )
-                OutlineButton(text = "🗑 Xóa mục tiêu", onClick = onDelete, color = Expense)
+                OutlineButton(text = "🗑 ${L.s("delete")}", onClick = onDelete, color = Expense)
             }
         }
     }
