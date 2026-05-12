@@ -14,10 +14,10 @@ interface TransactionRepository : JpaRepository<Transaction, Long> {
         SELECT t FROM Transaction t
         WHERE t.user.id = :userId
         AND t.deletedAt IS NULL
-        AND (:categoryId IS NULL OR t.category.id = :categoryId)
-        AND (:type IS NULL OR t.type = :type)
-        AND (:startDate IS NULL OR t.transactionDate >= :startDate)
-        AND (:endDate IS NULL OR t.transactionDate <= :endDate)
+        AND (cast(:categoryId as long) IS NULL OR t.category.id = :categoryId)
+        AND (cast(:type as string) IS NULL OR UPPER(t.type) = UPPER(cast(:type as string)))
+        AND (cast(:startDate as localdate) IS NULL OR t.transactionDate >= :startDate)
+        AND (cast(:endDate as localdate) IS NULL OR t.transactionDate <= :endDate)
     """)
     fun findFiltered(
         userId: Long,
@@ -31,7 +31,7 @@ interface TransactionRepository : JpaRepository<Transaction, Long> {
     @Query("""
         SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t
         WHERE t.user.id = :userId
-        AND t.type = :type
+        AND UPPER(t.type) = UPPER(cast(:type as string))
         AND t.deletedAt IS NULL
         AND t.transactionDate >= :startDate
         AND t.transactionDate <= :endDate
@@ -44,11 +44,19 @@ interface TransactionRepository : JpaRepository<Transaction, Long> {
     @Query("""
         SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t
         WHERE t.user.id = :userId
-        AND t.type = :type
+        AND UPPER(t.type) = UPPER(cast(:type as string))
         AND t.deletedAt IS NULL
-        AND (:categoryId IS NULL OR t.category.id = :categoryId)
-        AND t.transactionDate >= :startDate
-        AND t.transactionDate <= :endDate
+    """)
+    fun sumByType(userId: Long, type: String): BigDecimal
+
+    @Query("""
+        SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t
+        WHERE t.user.id = :userId
+        AND UPPER(t.type) = UPPER(cast(:type as string))
+        AND t.deletedAt IS NULL
+        AND (cast(:categoryId as long) IS NULL OR t.category.id = :categoryId)
+        AND (cast(:startDate as localdate) IS NULL OR t.transactionDate >= :startDate)
+        AND (cast(:endDate as localdate) IS NULL OR t.transactionDate <= :endDate)
     """)
     fun sumByTypeAndCategoryAndPeriod(
         userId: Long, type: String, categoryId: Long?,
