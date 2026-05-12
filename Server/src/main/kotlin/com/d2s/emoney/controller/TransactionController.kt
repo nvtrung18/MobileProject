@@ -30,7 +30,7 @@ class TransactionController(private val transactionService: TransactionService) 
         ApiResponse.success(
             transactionService.list(
                 currentUser().id, categoryId, type, startDate, endDate,
-                PageRequest.of(page, size, Sort.by("transactionDate").descending())
+                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "transactionDate", "id"))
             )
         )
     )

@@ -305,8 +305,8 @@ private fun ScanResultView(
             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 Text("Thông tin giao dịch", style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface), modifier = Modifier.padding(bottom = 12.dp))
                 ResultRow("Danh mục",  result.categoryHint ?: "—")
-                ResultRow("Loại",      if (result.type == "INCOME") "Thu nhập" else "Chi tiêu")
-                ResultRow("Tổng tiền", result.amount?.let { formatAmountFull(it.toLong(), currency) } ?: "—", if (result.type == "INCOME") Income else Expense)
+                ResultRow("Loại",      if (result.type.uppercase().contains("INCOME") || result.type.contains("Thu nhập")) "Thu nhập" else "Chi tiêu")
+                ResultRow("Tổng tiền", result.amount?.let { formatAmountFull(it.toLong(), currency) } ?: "—", if (result.type.uppercase().contains("INCOME") || result.type.contains("Thu nhập")) Income else Expense)
                 ResultRow("Ngày",      result.date ?: "—")
                 ResultRow("Ghi chú",   result.note ?: "—")
             }

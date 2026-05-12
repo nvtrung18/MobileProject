@@ -25,10 +25,14 @@ class StatisticsService(
             userId, now.monthValue.toShort(), now.year.toShort()
         )
         val activeGoals = savingsGoalRepository.countByUserIdAndIsCompletedFalse(userId)
+        val totalIncome = transactionRepository.sumByType(userId, "INCOME")
+        val totalExpense = transactionRepository.sumByType(userId, "EXPENSE")
+        
         return DashboardResponse(
             monthlyBalance = income - expense,
             monthlyIncome = income,
             monthlyExpense = expense,
+            totalBalance = totalIncome - totalExpense,
             activeBudgets = budgets.size,
             activeGoals = activeGoals
         )
