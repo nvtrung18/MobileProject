@@ -74,6 +74,7 @@ data class DashboardResponse(
     val monthlyBalance: Double,
     val monthlyIncome: Double,
     val monthlyExpense: Double,
+    val totalBalance: Double,
     val activeBudgets: Int,
     val activeGoals: Long
 )
