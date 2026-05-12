@@ -61,7 +61,7 @@ fun DashboardScreen(
     val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
     val currency by settingsStore.currency.collectAsState(initial = "VND")
 
-    val balance      = dashboard?.monthlyBalance?.toLong() ?: 0L
+    val balance      = dashboard?.totalBalance?.toLong() ?: 0L
     val totalIncome  = dashboard?.monthlyIncome?.toLong()  ?: 0L
     val totalExpense = dashboard?.monthlyExpense?.toLong() ?: 0L
 
@@ -173,7 +173,7 @@ private fun DashboardHeader(
             }
 
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(L.s("balance"), style = MaterialTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.8f)))
+                Text("Tổng số dư", style = MaterialTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.8f)))
                 Spacer(Modifier.height(4.dp))
                 if (isLoading) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(32.dp), strokeWidth = 3.dp)

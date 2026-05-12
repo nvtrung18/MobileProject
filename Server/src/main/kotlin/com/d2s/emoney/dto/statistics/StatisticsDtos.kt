@@ -6,6 +6,7 @@ data class DashboardResponse(
     val monthlyBalance: BigDecimal,
     val monthlyIncome: BigDecimal,
     val monthlyExpense: BigDecimal,
+    val totalBalance: BigDecimal,
     val activeBudgets: Int,
     val activeGoals: Long
 )
