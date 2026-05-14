@@ -33,3 +33,19 @@ suspend fun <T> safeApiCall(call: suspend () -> Response<com.example.myapplicati
         Result.failure(Exception(e.localizedMessage ?: "Lỗi không xác định"))
     }
 }
+
+/** Specific version for file downloads (direct ResponseBody) */
+suspend fun safeFileApiCall(call: suspend () -> Response<okhttp3.ResponseBody>): Result<okhttp3.ResponseBody> {
+    return try {
+        val response = call()
+        if (response.isSuccessful) {
+            val body = response.body()
+            if (body != null) Result.success(body)
+            else Result.failure(Exception("Phản hồi rỗng"))
+        } else {
+            Result.failure(Exception("Lỗi tải file (${response.code()})"))
+        }
+    } catch (e: Exception) {
+        Result.failure(Exception(e.localizedMessage ?: "Lỗi kết nối"))
+    }
+}

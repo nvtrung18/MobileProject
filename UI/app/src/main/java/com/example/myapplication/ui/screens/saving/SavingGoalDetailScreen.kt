@@ -57,14 +57,7 @@ fun SavingGoalDetailScreen(
         return
     }
 
-    val emoji = when {
-        goal.name.contains("Học") || goal.name.contains("Edu") -> "🎓"
-        goal.name.contains("Xe") || goal.name.contains("Car") -> "🚗"
-        goal.name.contains("Nhà") || goal.name.contains("Home") -> "🏠"
-        goal.name.contains("Lịch") || goal.name.contains("Travel") -> "✈️"
-        goal.name.contains("Cưới") || goal.name.contains("Wed") -> "💍"
-        else -> "🎯"
-    }
+    val emoji = categoryEmojiForName(goal.name)
 
     val progress = (goal.progressPercent / 100).toFloat().coerceIn(0f, 1f)
     val daysRemaining = try {

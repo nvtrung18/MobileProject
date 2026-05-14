@@ -67,7 +67,11 @@ object L {
         "final_balance" to "Số dư cuối kỳ",
         "trend" to "Xu hướng chi tiêu",
         "export" to "Xuất báo cáo",
-        "no_data" to "Chưa có dữ liệu"
+        "no_data" to "Chưa có dữ liệu",
+        "balance_good" to "✅ Tốt",
+        "balance_low" to "⚠️ Thấp",
+        "refresh" to "Làm mới",
+        "retry" to "Thử lại"
     )
 
     private val en = mapOf(
@@ -131,7 +135,11 @@ object L {
         "final_balance" to "Closing Balance",
         "trend" to "Spending Trend",
         "export" to "Export Report",
-        "no_data" to "No data available"
+        "no_data" to "No data available",
+        "balance_good" to "✅ Good",
+        "balance_low" to "⚠️ Low",
+        "refresh" to "Refresh",
+        "retry" to "Retry"
     )
 
     @Composable
@@ -145,5 +153,24 @@ object L {
     fun isVi(): Boolean {
         val settingsStore = remember { AppDependencies.getSettingsStore() }
         return settingsStore.language.collectAsState(initial = "vi").value == "vi"
+    }
+
+    @Composable
+    fun translateCategory(name: String?): String {
+        if (name == null) return s("all")
+        if (!isVi()) return name
+        
+        return when {
+            name.contains("Food", ignoreCase = true) || name.contains("Ăn", ignoreCase = true) -> "Ăn uống"
+            name.contains("Transport", ignoreCase = true) || name.contains("Xe", ignoreCase = true) -> "Đi lại"
+            name.contains("Shopping", ignoreCase = true) || name.contains("Mua", ignoreCase = true) -> "Mua sắm"
+            name.contains("Home", ignoreCase = true) || name.contains("Nhà", ignoreCase = true) -> "Nhà cửa"
+            name.contains("Salary", ignoreCase = true) || name.contains("Lương", ignoreCase = true) -> "Tiền lương"
+            name.contains("Bill", ignoreCase = true) || name.contains("Điện", ignoreCase = true) -> "Hóa đơn"
+            name.contains("Health", ignoreCase = true) || name.contains("Medical", ignoreCase = true) || name.contains("Y tế", ignoreCase = true) -> "Sức khỏe"
+            name.contains("Entertain", ignoreCase = true) || name.contains("Game", ignoreCase = true) || name.contains("Giải trí", ignoreCase = true) -> "Giải trí"
+            name.contains("Education", ignoreCase = true) || name.contains("Giáo", ignoreCase = true) -> "Học tập"
+            else -> name
+        }
     }
 }

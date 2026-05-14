@@ -51,11 +51,21 @@ class AuthService(
         return buildAuthResponse(user)
     }
 
-    fun updateProfile(userId: Long, fullName: String?): User {
+    fun updateProfile(userId: Long, fullName: String?): AuthResponse {
         val user = userRepository.findById(userId).orElseThrow { UnauthorizedException("Not found") }
         user.fullName = fullName
         user.updatedAt = OffsetDateTime.now()
-        return userRepository.save(user)
+        return buildAuthResponse(userRepository.save(user))
+    }
+
+    fun changePassword(userId: Long, request: ChangePasswordRequest) {
+        val user = userRepository.findById(userId).orElseThrow { UnauthorizedException("Not found") }
+        if (!passwordEncoder.matches(request.oldPassword, user.passwordHash)) {
+            throw UnauthorizedException("Incorrect old password")
+        }
+        user.passwordHash = passwordEncoder.encode(request.newPassword)
+        user.updatedAt = OffsetDateTime.now()
+        userRepository.save(user)
     }
 
     private fun buildAuthResponse(user: User) = AuthResponse(
