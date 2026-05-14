@@ -71,22 +71,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun updateProfile(fullName: String) {
         viewModelScope.launch {
-            tokenStore.saveSession(
-                accessToken  = tokenStore.accessToken.first() ?: "",
-                refreshToken = tokenStore.refreshToken.first() ?: "",
-                userId       = tokenStore.userId.first() ?: 0,
-                fullName     = fullName,
-                email        = tokenStore.email.first() ?: ""
-            )
+            val result = authRepo.updateProfile(fullName)
+            if (result.isSuccess) {
+                // The repo already updates the tokenStore
+            } else {
+                // handle error if needed
+            }
         }
     }
 
     fun changePassword(old: String, new: String) {
-        // Since there's no API endpoint for password change in ApiService,
-        // we simulate a successful change.
         viewModelScope.launch {
-            // In a real app: authRepo.changePassword(old, new)
-            kotlinx.coroutines.delay(1000) 
+            authRepo.changePassword(old, new)
         }
     }
 

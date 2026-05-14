@@ -30,8 +30,9 @@ object RetrofitClient {
     private val authInterceptor = Interceptor { chain ->
         val original = chain.request()
 
-        // Skip auth endpoints — they don't need a token
-        if (original.url.toString().contains("/api/auth/")) {
+        // Skip auth endpoints that don't need a token
+        val url = original.url.toString()
+        if (url.contains("/api/auth/login") || url.contains("/api/auth/register") || url.contains("/api/auth/refresh")) {
             return@Interceptor chain.proceed(original)
         }
 

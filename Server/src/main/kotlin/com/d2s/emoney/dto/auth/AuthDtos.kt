@@ -20,6 +20,15 @@ data class RefreshRequest(
     @field:NotBlank val refreshToken: String
 )
 
+data class UpdateProfileRequest(
+    val fullName: String?
+)
+
+data class ChangePasswordRequest(
+    @field:NotBlank val oldPassword: String,
+    @field:NotBlank @field:Size(min = 6, message = "Password must be at least 6 characters") val newPassword: String
+)
+
 data class AuthResponse(
     val accessToken: String,
     val refreshToken: String,
