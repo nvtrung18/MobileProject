@@ -68,6 +68,9 @@ dependencies {
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
+    // WorkManager for Local Notifications
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+
     // ML Kit — on-device OCR for the receipt scanner
     implementation("com.google.mlkit:text-recognition:16.0.1")
 
@@ -93,4 +96,4 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-}
+}

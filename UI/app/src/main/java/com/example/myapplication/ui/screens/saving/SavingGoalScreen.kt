@@ -108,7 +108,8 @@ private fun SavingGoalCard(goal: SavingsGoalResponse, currency: String, onClick:
                         .background(if (isCompleted) Income.copy(0.15f) else MaterialTheme.colorScheme.primary.copy(0.1f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "🎯", fontSize = 26.sp)
+                    val emoji = categoryEmojiForName(goal.name)
+                    Text(text = emoji, fontSize = 26.sp)
                 }
                 Column {
                     Text(text = goal.name, style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface))

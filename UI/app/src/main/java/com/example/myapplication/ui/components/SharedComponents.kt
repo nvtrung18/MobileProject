@@ -604,7 +604,7 @@ fun TransactionApiRow(transaction: TransactionResponse, currency: String, onClic
                 Text(emoji, fontSize = 20.sp)
             }
             Column {
-                Text(transaction.categoryName ?: L.s("all"), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium))
+                Text(L.translateCategory(transaction.categoryName), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium))
                 Text(transaction.note ?: "—", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -618,7 +618,7 @@ fun TransactionApiRow(transaction: TransactionResponse, currency: String, onClic
     }
 }
 
-private fun categoryEmojiForName(name: String?): String = when {
+fun categoryEmojiForName(name: String?): String = when {
     name == null -> "💳"
     name.contains("Ăn") || name.contains("Food")       -> "🍜"
     name.contains("Đi lại") || name.contains("Transport") || name.contains("Xe") -> "🚗"
@@ -628,7 +628,9 @@ private fun categoryEmojiForName(name: String?): String = when {
     name.contains("Hóa đơn") || name.contains("Bill") || name.contains("Điện") -> "💡"
     name.contains("Y tế") || name.contains("Health") || name.contains("Medical") -> "🏥"
     name.contains("Giải trí") || name.contains("Entertain") || name.contains("Game") -> "🎮"
-    name.contains("Giáo dục") || name.contains("Education") -> "📚"
-    else -> "📌"
+    name.contains("Giáo dục") || name.contains("Education") || name.contains("Học") -> "📚"
+    name.contains("Du lịch") || name.contains("Travel") || name.contains("Lịch") -> "✈️"
+    name.contains("Cưới") || name.contains("Wed") || name.contains("Hôn") -> "💍"
+    else -> "🎯"
 }
 

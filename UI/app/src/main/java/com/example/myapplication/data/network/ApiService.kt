@@ -18,6 +18,12 @@ interface ApiService {
     @POST("api/auth/refresh")
     fun refreshToken(@Body request: RefreshTokenRequest): Call<RefreshResponse>
 
+    @PUT("api/auth/profile")
+    suspend fun updateProfile(@Body request: UpdateProfileRequest): Response<ApiResponse<AuthResponse>>
+
+    @PUT("api/auth/password")
+    suspend fun changePassword(@Body request: ChangePasswordRequest): Response<ApiResponse<Unit>>
+
     // ── Statistics / Dashboard ────────────────────────────────────────────────
     @GET("api/statistics/dashboard")
     suspend fun getDashboard(): Response<ApiResponse<DashboardResponse>>
@@ -117,4 +123,13 @@ interface ApiService {
 
     @POST("api/ai/parse-receipt")
     suspend fun parseReceipt(@Body request: ParseReceiptRequest): Response<ParseReceiptResponse>
+
+    // ── Export ──────────────────────────────────────────────────────────────
+    @GET("api/Reports/exportexcel")
+    @Streaming
+    suspend fun exportExcel(): Response<okhttp3.ResponseBody>
+
+    @GET("api/Reports/export-pdf")
+    @Streaming
+    suspend fun exportPdf(): Response<okhttp3.ResponseBody>
 }
