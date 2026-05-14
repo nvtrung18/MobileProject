@@ -38,5 +38,23 @@ class AuthRepository(
         return result
     }
 
+    suspend fun updateProfile(fullName: String?): Result<AuthResponse> {
+        val result = safeApiCall { api.updateProfile(com.example.myapplication.data.network.model.UpdateProfileRequest(fullName)) }
+        result.onSuccess { auth ->
+            tokenStore.saveSession(
+                accessToken = auth.accessToken,
+                refreshToken = auth.refreshToken,
+                userId = auth.userId,
+                fullName = auth.fullName,
+                email = auth.email
+            )
+        }
+        return result
+    }
+
+    suspend fun changePassword(old: String, new: String): Result<Unit> {
+        return safeApiCall { api.changePassword(com.example.myapplication.data.network.model.ChangePasswordRequest(old, new)) }
+    }
+
     suspend fun logout() = tokenStore.clearSession()
 }

@@ -45,6 +45,10 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
     testImplementation("com.h2database:h2")
+
+    // Export Reports
+    implementation("org.apache.poi:poi-ooxml:5.2.5")
+    implementation("com.github.librepdf:openpdf:2.0.2")
 }
 
 // Exclude Android-specific AI files — they reference android.* / okhttp3 (Android flavour)

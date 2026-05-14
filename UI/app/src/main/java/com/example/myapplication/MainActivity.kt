@@ -15,12 +15,25 @@ import com.example.myapplication.data.local.SettingsDataStore
 import com.example.myapplication.navigation.AppNavigation
 import com.example.myapplication.ui.theme.SpendingAppTheme
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import com.example.myapplication.worker.DailyReminderWorker
+import java.util.concurrent.TimeUnit
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppDependencies.init(applicationContext)
         val settingsStore = AppDependencies.getSettingsStore()
         
+        setupNotifications()
+
         enableEdgeToEdge()
         setContent {
             val themeState = settingsStore.theme.collectAsState(initial = "system")
@@ -49,5 +62,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun setupNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
+            }
+        }
+
+        val workRequest = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS).build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "DailyReminder",
+            ExistingPeriodicWorkPolicy.KEEP,
+            workRequest
+        )
     }
 }
