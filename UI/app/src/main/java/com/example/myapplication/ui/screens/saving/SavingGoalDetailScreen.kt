@@ -21,6 +21,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 import com.example.myapplication.utils.L
+import com.example.myapplication.utils.formatMoneyInput
+import com.example.myapplication.utils.onlyDigits
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -127,8 +129,8 @@ fun SavingGoalDetailScreen(
                     )
                     
                     AppTextField(
-                        value = amountText,
-                        onValueChange = { amountText = it.filter { c -> c.isDigit() } },
+                        value = formatMoneyInput(amountText),
+                        onValueChange = { amountText = onlyDigits(it) },
                         placeholder = if (L.isVi()) "Nhập số tiền" else "Enter amount",
                         leadingIcon = Icons.Default.AttachMoney,
                         keyboardType = KeyboardType.Number

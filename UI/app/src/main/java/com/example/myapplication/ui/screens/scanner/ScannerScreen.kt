@@ -2,6 +2,8 @@ package com.example.myapplication.ui.screens.scanner
 
 import android.Manifest
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,9 +38,6 @@ import com.example.myapplication.data.network.model.ParseReceiptResponse
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 import com.google.accompanist.permissions.*
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -61,7 +60,9 @@ fun ScannerScreen(
     ) { uri ->
         uri?.let {
             selectedUri = it
-            runOcrOnUri(context, it) { text -> viewModel.parseOcrText(text) }
+            bitmapFromUri(context, it)?.let { bitmap ->
+                viewModel.parseReceiptImage(bitmap)
+            } ?: viewModel.parseOcrText("")
         }
     }
 
@@ -147,8 +148,9 @@ fun ScannerScreen(
                                 text = "📷 Chụp & quét",
                                 onClick = {
                                     if (cameraPermission.status.isGranted) {
-                                        captureAndOcr(context, imageCapture, photoFile) { text ->
-                                            viewModel.parseOcrText(text)
+                                        captureAndAnalyze(context, imageCapture, photoFile) { uri, bitmap ->
+                                            selectedUri = uri
+                                            viewModel.parseReceiptImage(bitmap)
                                         }
                                     } else {
                                         cameraPermission.launchPermissionRequest()
@@ -235,11 +237,11 @@ private fun CameraPreview(imageCapture: ImageCapture) {
 
 // ── OCR helpers ───────────────────────────────────────────────────────────────
 
-private fun captureAndOcr(
+private fun captureAndAnalyze(
     context: Context,
     imageCapture: ImageCapture,
     file: File,
-    onText: (String) -> Unit
+    onImage: (Uri, Bitmap) -> Unit
 ) {
     val outputOptions = ImageCapture.OutputFileOptions.Builder(file).build()
     imageCapture.takePicture(
@@ -247,24 +249,22 @@ private fun captureAndOcr(
         Executors.newSingleThreadExecutor(),
         object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                runOcrOnUri(context, Uri.fromFile(file), onText)
+                val uri = Uri.fromFile(file)
+                val bitmap = bitmapFromUri(context, uri)
+                if (bitmap != null) onImage(uri, bitmap)
             }
             override fun onError(exc: ImageCaptureException) {
-                onText("") // triggers error state
             }
         }
     )
 }
 
-private fun runOcrOnUri(context: Context, uri: Uri, onText: (String) -> Unit) {
-    try {
-        val image = InputImage.fromFilePath(context, uri)
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        recognizer.process(image)
-            .addOnSuccessListener { result -> onText(result.text) }
-            .addOnFailureListener { onText("") }
-    } catch (_: Exception) { onText("") }
-}
+private fun bitmapFromUri(context: Context, uri: Uri): Bitmap? =
+    runCatching {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input)
+        }
+    }.getOrNull()
 
 // ── Result UI ─────────────────────────────────────────────────────────────────
 
@@ -342,4 +342,4 @@ private fun ScanErrorView(message: String, onRetry: () -> Unit) {
             PrimaryButton(text = "Thử lại", onClick = onRetry)
         }
     }
-}
+}
