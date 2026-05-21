@@ -19,6 +19,8 @@ data class BudgetUiState(
     val budgets: List<BudgetResponse> = emptyList(),
     val statusMap: Map<Long, BudgetStatusResponse> = emptyMap(),
     val categories: List<CategoryResponse> = emptyList(),
+    val selectedMonth: Int = LocalDate.now().monthValue,
+    val selectedYear: Int = LocalDate.now().year,
     val error: String? = null,
     val actionSuccess: Boolean = false
 )
@@ -33,15 +35,20 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
 
     init { load() }
 
-    fun load() {
+    fun load(month: Int = _uiState.value.selectedMonth, year: Int = _uiState.value.selectedYear) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                error = null,
+                selectedMonth = month,
+                selectedYear = year
+            )
             
             // Parallel load budgets and categories
             val categoriesResult = catRepo.list()
-            val budgetsResult = repo.list()
+            val budgetsResult = repo.list(month, year)
             
-            val categories = categoriesResult.getOrDefault(emptyList()).filter { it.type == "EXPENSE" }
+            val categories = categoriesResult.getOrDefault(emptyList())
             
             budgetsResult.fold(
                 onSuccess = { budgets ->
@@ -64,23 +71,22 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun create(limitAmount: Double, categoryId: Long?, name: String?) {
-        val now = LocalDate.now()
-        val request = BudgetRequest(limitAmount, name, now.monthValue, now.year.toInt(), categoryId)
+    fun create(limitAmount: Double, categoryId: Long?, name: String?, month: Int, year: Int) {
+        val request = BudgetRequest(limitAmount, name, month, year, categoryId)
         viewModelScope.launch {
             repo.create(request).fold(
-                onSuccess = { load() },
+                onSuccess = { load(month, year) },
                 onFailure = { _uiState.value = _uiState.value.copy(error = it.message) }
             )
         }
     }
 
-    fun update(id: Long, limitAmount: Double, categoryId: Long?, name: String?) {
+    fun update(id: Long, limitAmount: Double, categoryId: Long?, name: String?, month: Int, year: Int) {
         val existing = _uiState.value.budgets.find { it.id == id } ?: return
-        val request = BudgetRequest(limitAmount, name, existing.month, existing.year.toInt(), categoryId)
+        val request = BudgetRequest(limitAmount, name, month, year, categoryId ?: existing.categoryId)
         viewModelScope.launch {
             repo.update(id, request).fold(
-                onSuccess = { load() },
+                onSuccess = { load(month, year) },
                 onFailure = { _uiState.value = _uiState.value.copy(error = it.message) }
             )
         }

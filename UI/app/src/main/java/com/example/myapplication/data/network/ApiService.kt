@@ -73,7 +73,10 @@ interface ApiService {
 
     // ── Budgets ───────────────────────────────────────────────────────────────
     @GET("api/budgets")
-    suspend fun listBudgets(): Response<ApiResponse<List<BudgetResponse>>>
+    suspend fun listBudgets(
+        @Query("month") month: Int? = null,
+        @Query("year") year: Int? = null
+    ): Response<ApiResponse<List<BudgetResponse>>>
 
     @GET("api/budgets/{id}/status")
     suspend fun getBudgetStatus(@Path("id") id: Long): Response<ApiResponse<BudgetStatusResponse>>
