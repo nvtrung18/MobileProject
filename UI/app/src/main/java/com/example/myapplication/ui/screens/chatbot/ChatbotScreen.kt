@@ -45,6 +45,7 @@ data class ChatMessage(
 data class TransactionSuggestion(
     val category: CategoryInfo,
     val amount: Long,
+    val type: String = "EXPENSE",
     val note: String
 )
 
@@ -320,6 +321,9 @@ private fun TransactionSuggestionCard(
     Spacer(Modifier.width(40.dp))
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
         Spacer(Modifier.width(40.dp))
+        val isIncome = suggestion.type.equals("INCOME", ignoreCase = true)
+        val amountColor = if (isIncome) Income else Expense
+        val amountPrefix = if (isIncome) "+" else "-"
         Card(
             modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
             shape = RoundedCornerShape(16.dp),
@@ -354,8 +358,8 @@ private fun TransactionSuggestionCard(
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = "-${formatAmountFull(suggestion.amount, currency)}",
-                        style = MaterialTheme.typography.titleSmall.copy(color = Expense, fontWeight = FontWeight.Bold)
+                        text = "$amountPrefix${formatAmountFull(suggestion.amount, currency)}",
+                        style = MaterialTheme.typography.titleSmall.copy(color = amountColor, fontWeight = FontWeight.Bold)
                     )
                 }
 
@@ -481,4 +485,4 @@ private fun QuickPromptChip(
             maxLines = 2
         )
     }
-}
+}

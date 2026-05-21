@@ -1,9 +1,17 @@
 package com.example.myapplication.ui.components
 
 import androidx.compose.ui.graphics.Color
-import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.CatEducation
+import com.example.myapplication.ui.theme.CatElectric
+import com.example.myapplication.ui.theme.CatEntertain
+import com.example.myapplication.ui.theme.CatFood
+import com.example.myapplication.ui.theme.CatHealth
+import com.example.myapplication.ui.theme.CatInvestment
+import com.example.myapplication.ui.theme.CatOther
+import com.example.myapplication.ui.theme.CatShopping
+import com.example.myapplication.ui.theme.CatTransport
+import com.example.myapplication.ui.theme.Income
 
-// Data class đại diện cho danh mục
 data class CategoryInfo(
     val id: String,
     val name: String,
@@ -12,21 +20,21 @@ data class CategoryInfo(
     val isExpense: Boolean = true
 )
 
-// Danh sách danh mục mặc định
 val defaultCategories = listOf(
     CategoryInfo("1", "Ăn uống", "🍜", CatFood, true),
     CategoryInfo("2", "Đi lại", "🚗", CatTransport, true),
     CategoryInfo("3", "Mua sắm", "🛍️", CatShopping, true),
-    CategoryInfo("4", "Y tế", "💊", CatHealth, true),
-    CategoryInfo("5", "Giải trí", "🎬", CatEntertain, true),
-    CategoryInfo("6", "Giáo dục", "📚", CatEducation, true),
-    CategoryInfo("7", "Nhà ở", "🏠", CatHome, true),
-    CategoryInfo("8", "Điện nước", "💡", CatElectric, true),
-    CategoryInfo("9", "Đầu tư", "📈", CatInvestment, false),
-    CategoryInfo("10", "Khác", "📌", CatOther, true)
+    CategoryInfo("4", "Giải trí", "🎮", CatEntertain, true),
+    CategoryInfo("5", "Y tế", "🏥", CatHealth, true),
+    CategoryInfo("6", "Hóa đơn", "💡", CatElectric, true),
+    CategoryInfo("7", "Giáo dục", "📚", CatEducation, true),
+    CategoryInfo("8", "Lương", "💰", Income, false),
+    CategoryInfo("9", "Freelance", "💼", CatShopping, false),
+    CategoryInfo("10", "Đầu tư", "📈", CatInvestment, false),
+    CategoryInfo("11", "Quà tặng", "🎁", CatEntertain, false),
+    CategoryInfo("12", "Khác", "📌", CatOther, true)
 )
 
-// Saving goal presets
 data class SavingPreset(
     val name: String,
     val emoji: String
@@ -41,17 +49,16 @@ val savingPresets = listOf(
     SavingPreset("học tập", "🎓")
 )
 
-// Format tiền tệ linh hoạt
 fun formatAmount(amountVnd: Long, currency: String = "VND"): String {
     val rate = 25000.0
     val converted = if (currency == "USD") amountVnd / rate else amountVnd.toDouble()
-    val symbol = if (currency == "USD") "$" else "₫"
+    val symbol = if (currency == "USD") "$" else "đ"
     val amt = converted.toLong()
     return when {
         amt >= 1_000_000_000 -> String.format("%.1fB %s", converted / 1_000_000_000, symbol)
         amt >= 1_000_000 -> String.format("%.1fM %s", converted / 1_000_000, symbol)
         amt >= 1_000 -> String.format("%.1fK %s", converted / 1_000, symbol)
-        else -> if (currency == "VND") String.format("%,d ₫", amt) else String.format("$%.2f", converted)
+        else -> if (currency == "VND") String.format("%,d đ", amt).replace(',', '.') else String.format("$%.2f", converted)
     }
 }
 
@@ -62,7 +69,6 @@ fun formatAmountFull(amountVnd: Long, currency: String = "VND"): String {
         String.format("$%,.2f", converted)
     } else {
         val formatted = String.format("%,d", amountVnd).replace(',', '.')
-        "$formatted ₫"
+        "$formatted đ"
     }
 }
-

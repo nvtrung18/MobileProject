@@ -27,6 +27,8 @@ import com.example.myapplication.data.network.model.CategoryResponse
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 import com.example.myapplication.utils.L
+import com.example.myapplication.utils.formatMoneyInput
+import com.example.myapplication.utils.onlyDigits
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -378,8 +380,8 @@ private fun AmountInputSection(amount: String, onAmountChange: (String) -> Unit,
 
             // Text input - no border, just clean
             BasicTextField(
-                value = amount,
-                onValueChange = onAmountChange,
+                value = formatMoneyInput(amount),
+                onValueChange = { onAmountChange(onlyDigits(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = MaterialTheme.typography.titleLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface,
@@ -492,4 +494,4 @@ private fun CategoryGridItem(category: CategoryResponse, isSelected: Boolean, on
             maxLines = 1
         )
     }
-}
+}

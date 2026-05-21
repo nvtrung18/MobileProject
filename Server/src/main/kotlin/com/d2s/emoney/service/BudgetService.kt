@@ -59,7 +59,8 @@ class BudgetService(
         val budget = findOwned(userId, id)
         val start = LocalDate.of(budget.year.toInt(), budget.month.toInt(), 1)
         val end = start.withDayOfMonth(start.lengthOfMonth())
-        val spent = transactionRepository.sumByTypeAndCategoryAndPeriod(userId, "EXPENSE", budget.category?.id, start, end)
+        val trackedType = budget.category?.type ?: "EXPENSE"
+        val spent = transactionRepository.sumByTypeAndCategoryAndPeriod(userId, trackedType, budget.category?.id, start, end)
         val remaining = (budget.limitAmount - spent).coerceAtLeast(BigDecimal.ZERO)
         val percent = if (budget.limitAmount > BigDecimal.ZERO) spent.toDouble() / budget.limitAmount.toDouble() * 100 else 0.0
         return BudgetStatusResponse(budget.id, budget.limitAmount, spent, remaining, percent)
