@@ -1,42 +1,54 @@
 package com.example.myapplication.ui.screens.budget
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.data.network.model.BudgetResponse
 import com.example.myapplication.data.network.model.BudgetStatusResponse
-import com.example.myapplication.ui.components.*
-import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.components.AppCard
+import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.BudgetProgressBar
+import com.example.myapplication.ui.components.formatAmountFull
+import com.example.myapplication.ui.theme.Expense
+import com.example.myapplication.ui.theme.Income
 import com.example.myapplication.utils.L
-
-/**
- * FILE: app/src/main/java/com/example/myapplication/ui/screens/budget/BudgetScreen.kt
- *
- * Màn hình quản lý ngân sách theo danh mục.
- * API: GET /api/Budgets/GetAllBudgets | POST /api/Budgets/Create
- *      PUT /api/Budgets/Update | DELETE /api/Budgets/DeleteById
- */
-
 
 @Composable
 fun BudgetScreen(
@@ -45,255 +57,314 @@ fun BudgetScreen(
     viewModel: BudgetViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    
+    val settingsStore = rememberSettingsStore()
+    val currency by settingsStore.currency.collectAsState(initial = "VND")
+
     LaunchedEffect(Unit) {
         viewModel.load()
     }
-    
-    val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
-    val currency by settingsStore.currency.collectAsState(initial = "VND")
 
-    val budgets    = uiState.budgets
-    val statusMap  = uiState.statusMap
+    val budgets = uiState.budgets
+    val statusMap = uiState.statusMap
     val totalLimit = budgets.sumOf { it.limitAmount }
     val totalSpent = statusMap.values.sumOf { it.spentAmount }
+    val totalRemaining = totalLimit - totalSpent
 
     Scaffold(
-        topBar = { AppTopBar(title = if (L.isVi()) "Ngân sách theo danh mục" else "Budget by category", onBackClick = onBack) },
+        topBar = {
+            AppTopBar(
+                title = if (L.isVi()) "Ngân sách" else "Budgets",
+                onBackClick = onBack
+            )
+        },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         if (uiState.isLoading) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                // ── Summary Card ───────────────────────────────────────────────
-                item {
-                    AppCard {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                if (L.isVi()) "Tổng chi tiêu tháng này" else "Total spent this month",
-                                style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            )
-                            Text(
-                                text = "${(totalSpent / 1_000_000).format(1)}M đ",
-                                style = MaterialTheme.typography.displaySmall.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            LinearProgressIndicator(
-                                progress = { if (totalLimit > 0) (totalSpent / totalLimit).toFloat().coerceIn(0f, 1f) else 0f },
-                                modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-                            )
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(
-                                    "Đã chi: ${if (totalLimit > 0) (totalSpent / totalLimit * 100).toInt() else 0}%",
-                                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                )
-                                Text(
-                                    "Ngân sách: ${(totalLimit / 1_000_000).toInt()}M đ",
-                                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                )
-                            }
-                        }
-                    }
-                }
+            return@Scaffold
+        }
 
-                // ── Category Budgets ───────────────────────────────────────────
-                items(budgets, key = { it.id }) { budget ->
-                    val status = statusMap[budget.id]
-                    BudgetCard(
-                        budget = budget,
-                        status = status,
-                        currency = currency,
-                        onClick = { onNavigateToDetail(budget.id) }
-                    )
-                }
-
-                // ── Add New Button Card ────────────────────────────────────────
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(100.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(0.1f), RoundedCornerShape(24.dp))
-                            .clickable { onNavigateToDetail(null) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(
-                                modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.primary.copy(0.05f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Text(
-                                if (L.isVi()) "Thêm danh mục mới" else "Add new category",
-                                style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            )
-                        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                PeriodSelector(
+                    month = uiState.selectedMonth,
+                    year = uiState.selectedYear,
+                    onPrevious = {
+                        val previousMonth = if (uiState.selectedMonth == 1) 12 else uiState.selectedMonth - 1
+                        val previousYear = if (uiState.selectedMonth == 1) uiState.selectedYear - 1 else uiState.selectedYear
+                        viewModel.load(previousMonth, previousYear)
+                    },
+                    onNext = {
+                        val nextMonth = if (uiState.selectedMonth == 12) 1 else uiState.selectedMonth + 1
+                        val nextYear = if (uiState.selectedMonth == 12) uiState.selectedYear + 1 else uiState.selectedYear
+                        viewModel.load(nextMonth, nextYear)
                     }
-                }
-                
-                item { Spacer(Modifier.height(40.dp)) }
+                )
+            }
+
+            item {
+                BudgetSummaryCard(
+                    totalSpent = totalSpent,
+                    totalLimit = totalLimit,
+                    totalRemaining = totalRemaining,
+                    currency = currency
+                )
+            }
+
+            if (budgets.isEmpty()) {
+                item { EmptyBudgetState() }
+            }
+
+            items(budgets, key = { it.id }) { budget ->
+                BudgetCard(
+                    budget = budget,
+                    status = statusMap[budget.id],
+                    currency = currency,
+                    onClick = { onNavigateToDetail(budget.id) }
+                )
+            }
+
+            item {
+                AddBudgetCard(onClick = { onNavigateToDetail(null) })
+            }
+
+            item { Spacer(Modifier.height(32.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun rememberSettingsStore() =
+    androidx.compose.runtime.remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
+
+@Composable
+private fun PeriodSelector(
+    month: Int,
+    year: Int,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit
+) {
+    AppCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onPrevious) {
+                Icon(Icons.Default.ChevronLeft, contentDescription = null)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    if (L.isVi()) "Tháng $month/$year" else "Month $month/$year",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+                Text(
+                    if (L.isVi()) "Ngân sách chỉ đặt giới hạn, không cộng vào số dư" else "Budgets set limits, they do not add to balance",
+                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                )
+            }
+            IconButton(onClick = onNext) {
+                Icon(Icons.Default.ChevronRight, contentDescription = null)
             }
         }
     }
 }
 
-// Extension for simple formatting
-private fun Double.format(digits: Int) = "%.${digits}f".format(this)
+@Composable
+private fun BudgetSummaryCard(
+    totalSpent: Double,
+    totalLimit: Double,
+    totalRemaining: Double,
+    currency: String
+) {
+    val percent = if (totalLimit > 0) totalSpent / totalLimit * 100 else 0.0
+    val isOver = totalLimit > 0 && totalSpent > totalLimit
+
+    AppCard {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                if (L.isVi()) "Theo dõi giới hạn chi tiêu" else "Spending limit tracker",
+                style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            )
+            Text(
+                text = formatAmountFull(totalSpent.toLong(), currency),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    color = if (isOver) Expense else MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+            LinearProgressIndicator(
+                progress = { (percent / 100).toFloat().coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
+                color = if (isOver) Expense else MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    "Đã chi: ${percent.toInt()}%",
+                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                )
+                Text(
+                    "Giới hạn: ${formatAmountFull(totalLimit.toLong(), currency)}",
+                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                )
+            }
+            Text(
+                when {
+                    totalLimit <= 0 -> "Chưa có ngân sách trong tháng này"
+                    totalRemaining >= 0 -> "Còn lại: ${formatAmountFull(totalRemaining.toLong(), currency)}"
+                    else -> "Vượt giới hạn: ${formatAmountFull((-totalRemaining).toLong(), currency)}"
+                },
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = if (totalRemaining < 0) Expense else Income,
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
+        }
+    }
+}
 
 @Composable
-private fun BudgetCard(budget: BudgetResponse, status: BudgetStatusResponse?, currency: String, onClick: () -> Unit) {
-    val spent   = status?.spentAmount ?: 0.0
-    val limit   = budget.limitAmount
+private fun BudgetCard(
+    budget: BudgetResponse,
+    status: BudgetStatusResponse?,
+    currency: String,
+    onClick: () -> Unit
+) {
+    val spent = status?.spentAmount ?: 0.0
+    val limit = budget.limitAmount
+    val remaining = status?.remainingAmount ?: (limit - spent).coerceAtLeast(0.0)
+    val percent = status?.percentUsed ?: if (limit > 0) spent / limit * 100 else 0.0
+    val isOver = spent > limit && limit > 0
     val catName = budget.name ?: budget.categoryName ?: "Danh mục"
 
     AppCard(onClick = onClick) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = categoryEmojiFor(catName), fontSize = 20.sp)
                 }
-                Text(catName, style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface))
+                Column {
+                    Text(
+                        catName,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    )
+                    Text(
+                        "Tháng ${budget.month}/${budget.year}",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
+                }
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(formatAmount(spent.toLong(), currency), style = MaterialTheme.typography.titleSmall.copy(color = Expense, fontWeight = FontWeight.SemiBold))
-                Text("/ ${formatAmount(limit.toLong(), currency)}", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                Text(
+                    formatAmountFull(spent.toLong(), currency),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        color = if (isOver) Expense else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                Text(
+                    "/ ${formatAmountFull(limit.toLong(), currency)}",
+                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                )
             }
         }
         Spacer(Modifier.height(12.dp))
-        BudgetProgressBar(current = spent.toLong(), total = limit.toLong(), color = MaterialTheme.colorScheme.primary)
-        if (status != null) {
-            Text("${status.percentUsed.toInt()}% đã dùng · còn ${formatAmount(status.remainingAmount.toLong(), currency)}",
-                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                modifier = Modifier.padding(top = 4.dp)
+        BudgetProgressBar(
+            current = spent.toLong(),
+            total = limit.toLong(),
+            color = if (isOver) Expense else MaterialTheme.colorScheme.primary
+        )
+        Text(
+            if (isOver) {
+                "${percent.toInt()}% đã dùng · vượt ${formatAmountFull((spent - limit).toLong(), currency)}"
+            } else {
+                "${percent.toInt()}% đã dùng · còn ${formatAmountFull(remaining.toLong(), currency)}"
+            },
+            style = MaterialTheme.typography.labelSmall.copy(
+                color = if (isOver) Expense else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (isOver) FontWeight.SemiBold else FontWeight.Normal
+            ),
+            modifier = Modifier.padding(top = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun EmptyBudgetState() {
+    AppCard {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Chưa có ngân sách", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text(
+                "Tạo giới hạn cho từng danh mục để app tự tính đã chi, còn lại và cảnh báo khi vượt.",
+                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddBudgetCard(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(96.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(0.12f), RoundedCornerShape(20.dp))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                if (L.isVi()) "Tạo giới hạn ngân sách" else "Create budget limit",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
             )
         }
     }
 }
 
 private fun categoryEmojiFor(name: String) = when {
-    // Vietnamese
-    name.contains("Ăn")        -> "🍜"
-    name.contains("Nhà")       -> "🏠"
-    name.contains("Xe") || name.contains("Đi lại") -> "🚗"
-    name.contains("Mua sắm")   -> "🛍️"
-    name.contains("Y tế")      -> "🏥"
-    name.contains("Giải trí")  -> "🎮"
-    name.contains("Lương") || name.contains("Thu nhập") -> "💰"
-    name.contains("Hóa đơn") || name.contains("Điện")   -> "💡"
-    name.contains("Giáo dục")  -> "📚"
-    name.contains("Tiết kiệm") -> "🏷️"
-    name.contains("Quà")       -> "🎁"
-    name.contains("Đầu tư")    -> "📈"
-    name.contains("Khác")      -> "📌"
-    // English (from API) - case insensitive
-    name.contains("Food", ignoreCase = true)    || name.contains("Drink", ignoreCase = true) || name.contains("Dining", ignoreCase = true) -> "🍜"
-    name.contains("Transport", ignoreCase = true) || name.contains("Travel", ignoreCase = true) -> "🚗"
-    name.contains("Shopping", ignoreCase = true) -> "🛍️"
-    name.contains("Housing", ignoreCase = true)  || name.contains("Rent", ignoreCase = true) || name.contains("Home", ignoreCase = true) -> "🏠"
-    name.contains("Salary", ignoreCase = true)   || name.contains("Income", ignoreCase = true) -> "💰"
-    name.contains("Bill", ignoreCase = true)     || name.contains("Utilit", ignoreCase = true) || name.contains("Electric", ignoreCase = true) -> "💡"
-    name.contains("Health", ignoreCase = true)   || name.contains("Medical", ignoreCase = true) -> "🏥"
-    name.contains("Entertainment", ignoreCase = true) -> "🎮"
-    name.contains("Education", ignoreCase = true) -> "📚"
-    name.contains("Freelance", ignoreCase = true) -> "💼"
-    name.contains("Investment", ignoreCase = true) || name.contains("Invest", ignoreCase = true) -> "📈"
-    name.contains("Gift", ignoreCase = true)      -> "🎁"
-    name.contains("Saving", ignoreCase = true)    -> "🏷️"
-    name.contains("Other", ignoreCase = true)     -> "📌"
+    name.contains("Ăn", ignoreCase = true) || name.contains("Food", ignoreCase = true) -> "🍜"
+    name.contains("Nhà", ignoreCase = true) || name.contains("Home", ignoreCase = true) -> "🏠"
+    name.contains("Xe", ignoreCase = true) || name.contains("Đi lại", ignoreCase = true) || name.contains("Transport", ignoreCase = true) -> "🚗"
+    name.contains("Mua sắm", ignoreCase = true) || name.contains("Shopping", ignoreCase = true) -> "🛍️"
+    name.contains("Y tế", ignoreCase = true) || name.contains("Health", ignoreCase = true) -> "🏥"
+    name.contains("Giải trí", ignoreCase = true) || name.contains("Entertainment", ignoreCase = true) -> "🎮"
+    name.contains("Hóa đơn", ignoreCase = true) || name.contains("Bill", ignoreCase = true) || name.contains("Điện", ignoreCase = true) -> "💡"
+    name.contains("Giáo dục", ignoreCase = true) || name.contains("Education", ignoreCase = true) -> "📚"
     else -> "💳"
 }
-
-
-@Composable
-private fun AddBudgetDialog(
-    currency: String,
-    onDismiss: () -> Unit,
-    onConfirm: (Long?, Double) -> Unit
-) {
-    var amount by remember { mutableStateOf("") }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(16.dp)) {
-            Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(L.s("budgets"), style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface))
-                AppTextField(
-                    value = amount,
-                    onValueChange = { amount = it.filter { c -> c.isDigit() } },
-                    placeholder = "Số tiền giới hạn ($currency)",
-                    leadingIcon = Icons.Default.AttachMoney,
-                    keyboardType = KeyboardType.Number
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(
-                        text = L.s("save"),
-                        onClick = {
-                            val amt = amount.toDoubleOrNull() ?: 0.0
-                            if (amt > 0) onConfirm(null, amt)
-                        }
-                    )
-                    OutlineButton(text = L.s("cancel"), onClick = onDismiss)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun EditBudgetDialog(
-    budget: BudgetResponse,
-    status: BudgetStatusResponse?,
-    currency: String,
-    onDismiss: () -> Unit,
-    onSave: (Double) -> Unit,
-    onDelete: () -> Unit
-) {
-    var amount by remember { mutableStateOf(budget.limitAmount.toString()) }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(16.dp)) {
-            Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(L.s("edit_tx"), style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface))
-
-                if (status != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)).padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(categoryEmojiFor(budget.categoryName ?: ""), fontSize = 24.sp)
-                        Column {
-                            Text(budget.categoryName ?: L.s("category"), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface))
-                            Text("${formatAmount(status.spentAmount.toLong(), currency)} / ${formatAmount(status.limitAmount.toLong(), currency)}", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                            Text("${status.percentUsed.toInt()}% ${if (L.isVi()) "đã dùng" else "used"}", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                        }
-                    }
-                }
-
-                Text(if (L.isVi()) "Cập nhật giới hạn" else "Update limit", style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                AppTextField(
-                    value = amount,
-                    onValueChange = { amount = it.filter { c -> c.isDigit() } },
-                    placeholder = L.s("amount"),
-                    keyboardType = KeyboardType.Number
-                )
-                PrimaryButton(text = L.s("save"), onClick = { onSave(amount.toDoubleOrNull() ?: budget.limitAmount) })
-                OutlineButton(text = "🗑 ${L.s("delete")}", onClick = onDelete, color = Expense)
-            }
-        }
-    }
-}

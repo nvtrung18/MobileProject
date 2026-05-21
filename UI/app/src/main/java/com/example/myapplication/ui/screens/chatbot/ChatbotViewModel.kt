@@ -3,20 +3,26 @@ package com.example.myapplication.ui.screens.chatbot
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.myapplication.ai.chatbot.LlmProcessor
+import com.example.myapplication.ai.models.TransactionExtracted
 import com.example.myapplication.data.AppDependencies
 import com.example.myapplication.data.network.model.TransactionRequest
-import com.example.myapplication.ui.components.defaultCategories
+import com.example.myapplication.utils.CategoryMapper
+import com.example.myapplication.utils.VietnameseFinanceParser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.text.Normalizer
 import java.time.LocalDate
 import java.util.UUID
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 class ChatbotViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val aiRepo = AppDependencies.aiRepository
     private val txRepo = AppDependencies.transactionRepository
     private val categoryRepo = AppDependencies.categoryRepository
+    private val llmProcessor = LlmProcessor()
 
     private val _messages = MutableStateFlow(listOf(welcomeMessage))
     val messages = _messages.asStateFlow()
@@ -29,105 +35,59 @@ class ChatbotViewModel(application: Application) : AndroidViewModel(application)
     fun send(text: String) {
         if (text.isBlank()) return
 
-        // 1. Thêm tin nhắn của người dùng
-        val userMsg = ChatMessage(
-            id      = UUID.randomUUID().toString(),
+        _messages.value = _messages.value + ChatMessage(
+            id = UUID.randomUUID().toString(),
             content = text,
-            type    = MessageType.USER
+            type = MessageType.USER
         )
-        _messages.value = _messages.value + userMsg
         _isTyping.value = true
 
         viewModelScope.launch {
-            // 2. Nhận diện ý định thêm giao dịch (Heuristic)
-            // Tìm số tiền (ví dụ: 50k, 50000, 50.000)
-            val amountRegex = Regex("""(\d+)\s*(k|K|000|đ|d)?""")
-            val match = amountRegex.find(text)
-            
-            val isTransactionIntent = text.contains("ăn", ignoreCase = true) || 
-                                     text.contains("mua", ignoreCase = true) || 
-                                     text.contains("chi", ignoreCase = true) ||
-                                     text.contains("trả", ignoreCase = true) ||
-                                     match != null
+            if (!isFinanceScope(text)) {
+                _isTyping.value = false
+                lastSuggestion = null
+                _messages.value = _messages.value + ChatMessage(
+                    id = UUID.randomUUID().toString(),
+                    content = "Mình chỉ hỗ trợ các nội dung liên quan đến chi tiêu, thu nhập, ngân sách, tiết kiệm và cách dùng app quản lý tài chính. Bạn hãy hỏi mình về các khoản thu/chi hoặc nhập giao dịch cần ghi lại nhé.",
+                    type = MessageType.BOT
+                )
+                return@launch
+            }
 
-            // 3. Gọi AI để lấy câu trả lời văn bản
-            val result = aiRepo.chat(text)
+            val localExtracted = localFallbackExtract(text)
+            val aiExtracted = extractTransactions(text).firstOrNull { it.amount > 0 }
+            val extracted = mergeAiWithLocal(aiExtracted, localExtracted)
             _isTyping.value = false
 
-            result.fold(
-                onSuccess = { response ->
-                    if (isTransactionIntent && match != null) {
-                        // Trích xuất số tiền
-                        var amount = match.groupValues[1].toLongOrNull() ?: 0
-                        val unit = match.groupValues.getOrNull(2)?.lowercase()
-                        if (unit == "k") amount *= 1000
-                        if (amount > 0 && amount < 1000) amount *= 1000 // Tự hiểu 50 -> 50.000
-                        
-                        // 4. Xác định danh mục dựa trên từ khóa (FE logic)
-                        val categoryKeywords = mapOf(
-                            "Ăn uống" to listOf("ăn", "uống", "cafe", "phở", "cơm", "bánh", "nước", "snack"),
-                            "Đi lại" to listOf("xe", "taxi", "grab", "bus", "xăng", "vé", "di chuyển", "tàu"),
-                            "Mua sắm" to listOf("mua", "áo", "quần", "giày", "siêu thị", "shopee", "tiki", "lazada"),
-                            "Y tế" to listOf("thuốc", "bệnh", "khám", "y tế", "vitamin"),
-                            "Giải trí" to listOf("phim", "game", "du lịch", "chơi", "hát", "karaoke"),
-                            "Điện nước" to listOf("điện", "nước", "internet", "wifi", "cước", "truyền hình")
-                        )
+            val suggestion = extracted?.takeIf { it.amount > 0 }?.toSuggestion(text)
+            lastSuggestion = suggestion
 
-                        val detectedCategoryName = categoryKeywords.entries.find { entry ->
-                            entry.value.any { keyword -> text.contains(keyword, ignoreCase = true) }
-                        }?.key ?: "Khác"
-
-                        val suggestion = TransactionSuggestion(
-                            category = defaultCategories.find { it.name.contains(detectedCategoryName, true) } ?: defaultCategories.last(),
-                            amount = amount,
-                            note = text
-                        )
-                        lastSuggestion = suggestion
-                        
-                        // Hiển thị cả câu trả lời của AI và Thẻ đề xuất
-                        val botMsg = ChatMessage(
-                            id      = UUID.randomUUID().toString(),
-                            content = response.reply,
-                            type    = MessageType.TRANSACTION_SUGGESTION,
-                            transactionSuggestion = suggestion
-                        )
-                        _messages.value = _messages.value + botMsg
-                    } else {
-                        // Chỉ hiển thị tin nhắn văn bản bình thường
-                        val botMsg = ChatMessage(
-                            id      = UUID.randomUUID().toString(),
-                            content = response.reply,
-                            type    = MessageType.BOT
-                        )
-                        _messages.value = _messages.value + botMsg
-                    }
-                },
-                onFailure = {
-                    val botMsg = ChatMessage(
-                        id      = UUID.randomUUID().toString(),
-                        content = "⚠️ Không thể kết nối đến AI. Vui lòng kiểm tra mạng.",
-                        type    = MessageType.BOT
-                    )
-                    _messages.value = _messages.value + botMsg
-                }
+            _messages.value = _messages.value + ChatMessage(
+                id = UUID.randomUUID().toString(),
+                content = buildLocalReply(text, suggestion),
+                type = if (suggestion != null) MessageType.TRANSACTION_SUGGESTION else MessageType.BOT,
+                transactionSuggestion = suggestion
             )
         }
     }
 
-    /** Gọi API lưu giao dịch thật khi người dùng bấm xác nhận trên thẻ */
     fun confirmSuggestion() {
         val suggestion = lastSuggestion ?: return
-        
+
         viewModelScope.launch {
-            // Thử tìm Category ID thật từ server để đồng bộ với Ngân sách
             var categoryId: Long? = null
             categoryRepo.list().onSuccess { cats ->
-                categoryId = cats.find { it.name.contains(suggestion.category.name, true) }?.id
+                categoryId = CategoryMapper.findApiCategory(
+                    categories = cats,
+                    requestedName = suggestion.category.name,
+                    note = suggestion.note,
+                    type = suggestion.type
+                )?.id
             }
 
             val request = TransactionRequest(
                 amount = suggestion.amount.toDouble(),
-                type = "EXPENSE",
+                type = suggestion.type,
                 transactionDate = LocalDate.now().toString(),
                 categoryId = categoryId,
                 note = suggestion.note
@@ -135,18 +95,19 @@ class ChatbotViewModel(application: Application) : AndroidViewModel(application)
 
             txRepo.create(request).fold(
                 onSuccess = {
+                    val prefix = if (suggestion.type == "INCOME") "+" else "-"
                     _messages.value = _messages.value + ChatMessage(
-                        id      = UUID.randomUUID().toString(),
-                        content = "✅ Đã lưu chi tiêu: ${suggestion.category.name} -${suggestion.amount}đ thành công!",
-                        type    = MessageType.BOT
+                        id = UUID.randomUUID().toString(),
+                        content = "Đã lưu giao dịch: ${suggestion.category.name} $prefix${suggestion.amount}đ thành công!",
+                        type = MessageType.BOT
                     )
                     lastSuggestion = null
                 },
                 onFailure = {
                     _messages.value = _messages.value + ChatMessage(
-                        id      = UUID.randomUUID().toString(),
-                        content = "❌ Lỗi khi lưu: ${it.message}",
-                        type    = MessageType.BOT
+                        id = UUID.randomUUID().toString(),
+                        content = "Lỗi khi lưu: ${it.message}",
+                        type = MessageType.BOT
                     )
                 }
             )
@@ -155,10 +116,147 @@ class ChatbotViewModel(application: Application) : AndroidViewModel(application)
 
     fun dismissSuggestion() {
         lastSuggestion = null
-        // Có thể xóa tin nhắn đề xuất cuối cùng nếu muốn
     }
 
     fun clearHistory() {
         _messages.value = listOf(welcomeMessage)
     }
+
+    private suspend fun extractTransactions(text: String): List<TransactionExtracted> =
+        suspendCoroutine { continuation ->
+            llmProcessor.processTextToJson(text, object : LlmProcessor.LlmCallback {
+                override fun onSuccess(transactions: List<TransactionExtracted>) {
+                    continuation.resume(transactions)
+                }
+
+                override fun onError(error: String?) {
+                    continuation.resume(emptyList())
+                }
+            })
+        }
+
+    private fun TransactionExtracted.toSuggestion(originalText: String): TransactionSuggestion {
+        val normalizedType = normalizeType(type, originalText)
+        val categoryName = category?.takeIf { it.isNotBlank() } ?: detectCategoryName(VietnameseFinanceParser.normalize(originalText), normalizedType)
+        return TransactionSuggestion(
+            category = CategoryMapper.findDisplayCategory(categoryName, originalText, normalizedType),
+            amount = amount,
+            type = normalizedType,
+            note = note?.takeIf { it.isNotBlank() } ?: originalText
+        )
+    }
+
+    private fun localFallbackExtract(text: String): TransactionExtracted? {
+        val amount = VietnameseFinanceParser.parseAmount(text) ?: return null
+        val normalizedText = VietnameseFinanceParser.normalize(text)
+        val type = normalizeType(null, normalizedText)
+        return TransactionExtracted(
+            amount = amount,
+            type = type,
+            category = detectCategoryName(normalizedText, type),
+            note = text
+        )
+    }
+
+    private fun mergeAiWithLocal(
+        aiExtracted: TransactionExtracted?,
+        localExtracted: TransactionExtracted?
+    ): TransactionExtracted? {
+        if (aiExtracted == null) return localExtracted
+        if (localExtracted == null) return aiExtracted
+        return aiExtracted.copy(
+            amount = localExtracted.amount,
+            type = aiExtracted.type?.takeIf { it.isNotBlank() } ?: localExtracted.type,
+            category = aiExtracted.category?.takeIf { it.isNotBlank() } ?: localExtracted.category,
+            note = aiExtracted.note?.takeIf { it.isNotBlank() } ?: localExtracted.note
+        )
+    }
+
+    private fun isFinanceScope(text: String): Boolean {
+        return VietnameseFinanceParser.isFinanceScope(text)
+    }
+
+    private fun buildLocalReply(text: String, suggestion: TransactionSuggestion?): String {
+        if (suggestion != null) {
+            val action = if (suggestion.type == "INCOME") "ghi nhận khoản thu" else "ghi nhận khoản chi"
+            val sign = if (suggestion.type == "INCOME") "+" else "-"
+            return "Mình đã nhận diện được giao dịch và đề xuất $action ${sign}${suggestion.amount}đ."
+        }
+
+        val normalized = VietnameseFinanceParser.normalize(text)
+        return when {
+            listOf("huong dan", "cach dung", "su dung").any { normalized.contains(it) } ->
+                "Bạn có thể nhập nhanh như: 'ăn sáng 50k', 'nhận lương 10m', hoặc dùng quét hóa đơn để tạo giao dịch từ ảnh."
+            listOf("thong ke", "bao nhieu", "so du", "tong chi").any { normalized.contains(it) } ->
+                "Phần thống kê chi tiết nằm ở màn báo cáo và dashboard. Chatbot hiện tập trung nhận diện nhanh giao dịch thu/chi từ tin nhắn."
+            else ->
+                "Mình chưa tìm thấy giao dịch trong tin nhắn này. Bạn thử nhập kèm số tiền, ví dụ: 'ăn trưa 50k' hoặc 'nhận lương 10m'."
+        }
+    }
+
+    private fun normalizeType(rawType: String?, text: String): String {
+        val normalized = VietnameseFinanceParser.normalize("$rawType $text")
+        val incomeKeywords = listOf(
+            "income", "thu nhap", "nhan luong", "luong", "tien luong", "thuong",
+            "bonus", "duoc chuyen", "ban duoc", "nhan tien", "tien ve", "hoan tien",
+            "freelance", "lam them"
+        )
+        return if (incomeKeywords.any { normalized.contains(it) }) "INCOME" else "EXPENSE"
+    }
+
+    private fun detectCategoryName(normalizedText: String, type: String): String {
+        if (type == "INCOME") {
+            return if (listOf("luong", "salary").any { normalizedText.contains(it) }) "Lương" else "Khác"
+        }
+
+        val categoryKeywords = mapOf(
+            "Ăn uống" to listOf("an", "uong", "cafe", "pho", "com", "banh", "nuoc", "snack", "tra sua"),
+            "Đi lại" to listOf("xe", "taxi", "grab", "bus", "xang", "ve", "di chuyen", "tau"),
+            "Mua sắm" to listOf("mua", "ao", "quan", "giay", "sieu thi", "shopee", "tiki", "lazada", "laptop", "dien thoai", "may tinh"),
+            "Y tế" to listOf("thuoc", "benh", "kham", "y te", "vitamin"),
+            "Giải trí" to listOf("phim", "game", "du lich", "choi", "hat", "karaoke"),
+            "Hóa đơn" to listOf("dien", "nuoc", "internet", "wifi", "cuoc", "truyen hinh", "tien phong", "tien nha", "thue nha", "nha tro", "phong tro", "gas"),
+            "Giáo dục" to listOf("hoc", "hoc phi", "sach", "khoa hoc")
+        )
+
+        return categoryKeywords.entries.find { entry ->
+            entry.value.any { keyword -> normalizedText.contains(keyword) }
+        }?.key ?: "Khác"
+    }
+
+    private fun parseVietnameseAmount(rawText: String): Long? {
+        val text = normalizeVietnamese(rawText).replace(',', '.')
+        val numberWithUnit = Regex(
+            """(?<!\w)(\d+(?:[.]\d+)?)\s*(trieu|tr|m|cu|nghin|ngan|k|lit|liet|loet|l|xi)\b""",
+            RegexOption.IGNORE_CASE
+        ).find(text)
+
+        if (numberWithUnit != null) {
+            val value = numberWithUnit.groupValues[1].toDoubleOrNull() ?: return null
+            val multiplier = when (numberWithUnit.groupValues[2].lowercase()) {
+                "trieu", "tr", "m", "cu" -> 1_000_000.0
+                "nghin", "ngan", "k" -> 1_000.0
+                "lit", "liet", "loet", "l", "xi" -> 100_000.0
+                else -> 1.0
+            }
+            return (value * multiplier).toLong().takeIf { it > 0 }
+        }
+
+        val plainNumber = Regex("""(?<!\w)(\d{1,3}(?:[.]\d{3})+|\d+)(?:\s*d)?\b""")
+            .find(text)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?: return null
+
+        return if (plainNumber.contains('.')) {
+            plainNumber.replace(".", "").toLongOrNull()
+        } else {
+            plainNumber.toLongOrNull()?.let { if (it in 1..999) it * 1000 else it }
+        }?.takeIf { it > 0 }
+    }
+
+    private fun normalizeVietnamese(value: String): String =
+        Normalizer.normalize(value.lowercase(), Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .replace('đ', 'd')
 }

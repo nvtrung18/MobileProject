@@ -26,6 +26,8 @@ import com.example.myapplication.data.network.model.SavingsGoalResponse
 import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 import com.example.myapplication.utils.L
+import com.example.myapplication.utils.formatMoneyInput
+import com.example.myapplication.utils.onlyDigits
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -186,7 +188,7 @@ private fun AddSavingGoalDialog(
                 }
 
                 AppTextField(value = name, onValueChange = { name = it }, placeholder = "Tên mục tiêu", leadingIcon = Icons.Default.Flag)
-                AppTextField(value = targetAmount, onValueChange = { targetAmount = it.filter { c -> c.isDigit() } }, placeholder = L.s("amount"), leadingIcon = Icons.Default.AttachMoney, keyboardType = KeyboardType.Number)
+                AppTextField(value = formatMoneyInput(targetAmount), onValueChange = { targetAmount = onlyDigits(it) }, placeholder = L.s("amount"), leadingIcon = Icons.Default.AttachMoney, keyboardType = KeyboardType.Number)
                 
                 // Date Picker Trigger
                 Row(
