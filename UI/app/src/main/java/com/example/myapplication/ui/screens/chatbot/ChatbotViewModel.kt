@@ -24,13 +24,12 @@ class ChatbotViewModel(application: Application) : AndroidViewModel(application)
     private val categoryRepo = AppDependencies.categoryRepository
     private val llmProcessor = LlmProcessor()
 
+
     private val _messages = MutableStateFlow(listOf(welcomeMessage))
     val messages = _messages.asStateFlow()
 
     private val _isTyping = MutableStateFlow(false)
     val isTyping = _isTyping.asStateFlow()
-
-    private var lastSuggestion: TransactionSuggestion? = null
 
     fun send(text: String) {
         if (text.isBlank()) return
@@ -45,7 +44,6 @@ class ChatbotViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             if (!isFinanceScope(text)) {
                 _isTyping.value = false
-                lastSuggestion = null
                 _messages.value = _messages.value + ChatMessage(
                     id = UUID.randomUUID().toString(),
                     content = "Mình chỉ hỗ trợ các nội dung liên quan đến chi tiêu, thu nhập, ngân sách, tiết kiệm và cách dùng app quản lý tài chính. Bạn hãy hỏi mình về các khoản thu/chi hoặc nhập giao dịch cần ghi lại nhé.",
@@ -54,26 +52,46 @@ class ChatbotViewModel(application: Application) : AndroidViewModel(application)
                 return@launch
             }
 
-            val localExtracted = localFallbackExtract(text)
-            val aiExtracted = extractTransactions(text).firstOrNull { it.amount > 0 }
-            val extracted = mergeAiWithLocal(aiExtracted, localExtracted)
+            val aiExtractedList = extractTransactions(text).filter { it.amount > 0 }
+            val extractedList = if (aiExtractedList.isNotEmpty()) {
+                aiExtractedList
+            } else {
+                val local = localFallbackExtract(text)
+                listOfNotNull(local?.takeIf { it.amount > 0 })
+            }
+            
             _isTyping.value = false
 
-            val suggestion = extracted?.takeIf { it.amount > 0 }?.toSuggestion(text)
-            lastSuggestion = suggestion
+            val suggestions = extractedList.map { it.toSuggestion(text) }
 
-            _messages.value = _messages.value + ChatMessage(
-                id = UUID.randomUUID().toString(),
-                content = buildLocalReply(text, suggestion),
-                type = if (suggestion != null) MessageType.TRANSACTION_SUGGESTION else MessageType.BOT,
-                transactionSuggestion = suggestion
-            )
+            if (suggestions.isEmpty()) {
+                _messages.value = _messages.value + ChatMessage(
+                    id = UUID.randomUUID().toString(),
+                    content = buildLocalReply(text, emptyList()),
+                    type = MessageType.BOT
+                )
+            } else {
+                val botMessage = ChatMessage(
+                    id = UUID.randomUUID().toString(),
+                    content = buildLocalReply(text, suggestions),
+                    type = MessageType.BOT
+                )
+                
+                val suggestionMessages = suggestions.map {
+                    ChatMessage(
+                        id = UUID.randomUUID().toString(),
+                        content = "",
+                        type = MessageType.TRANSACTION_SUGGESTION,
+                        transactionSuggestion = it
+                    )
+                }
+                
+                _messages.value = _messages.value + botMessage + suggestionMessages
+            }
         }
     }
 
-    fun confirmSuggestion() {
-        val suggestion = lastSuggestion ?: return
-
+    fun confirmSuggestion(suggestion: TransactionSuggestion, messageId: String) {
         viewModelScope.launch {
             var categoryId: Long? = null
             categoryRepo.list().onSuccess { cats ->
@@ -96,12 +114,15 @@ class ChatbotViewModel(application: Application) : AndroidViewModel(application)
             txRepo.create(request).fold(
                 onSuccess = {
                     val prefix = if (suggestion.type == "INCOME") "+" else "-"
-                    _messages.value = _messages.value + ChatMessage(
-                        id = UUID.randomUUID().toString(),
-                        content = "Đã lưu giao dịch: ${suggestion.category.name} $prefix${suggestion.amount}đ thành công!",
-                        type = MessageType.BOT
-                    )
-                    lastSuggestion = null
+                    _messages.value = _messages.value.map {
+                        if (it.id == messageId) {
+                            it.copy(
+                                type = MessageType.BOT,
+                                content = "Đã lưu giao dịch: ${suggestion.category.name} $prefix${suggestion.amount}đ thành công!",
+                                transactionSuggestion = null
+                            )
+                        } else it
+                    }
                 },
                 onFailure = {
                     _messages.value = _messages.value + ChatMessage(
@@ -114,8 +135,8 @@ class ChatbotViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun dismissSuggestion() {
-        lastSuggestion = null
+    fun dismissSuggestion(messageId: String) {
+        _messages.value = _messages.value.filter { it.id != messageId }
     }
 
     fun clearHistory() {
@@ -158,29 +179,13 @@ class ChatbotViewModel(application: Application) : AndroidViewModel(application)
         )
     }
 
-    private fun mergeAiWithLocal(
-        aiExtracted: TransactionExtracted?,
-        localExtracted: TransactionExtracted?
-    ): TransactionExtracted? {
-        if (aiExtracted == null) return localExtracted
-        if (localExtracted == null) return aiExtracted
-        return aiExtracted.copy(
-            amount = localExtracted.amount,
-            type = aiExtracted.type?.takeIf { it.isNotBlank() } ?: localExtracted.type,
-            category = aiExtracted.category?.takeIf { it.isNotBlank() } ?: localExtracted.category,
-            note = aiExtracted.note?.takeIf { it.isNotBlank() } ?: localExtracted.note
-        )
-    }
-
     private fun isFinanceScope(text: String): Boolean {
         return VietnameseFinanceParser.isFinanceScope(text)
     }
 
-    private fun buildLocalReply(text: String, suggestion: TransactionSuggestion?): String {
-        if (suggestion != null) {
-            val action = if (suggestion.type == "INCOME") "ghi nhận khoản thu" else "ghi nhận khoản chi"
-            val sign = if (suggestion.type == "INCOME") "+" else "-"
-            return "Mình đã nhận diện được giao dịch và đề xuất $action ${sign}${suggestion.amount}đ."
+    private fun buildLocalReply(text: String, suggestions: List<TransactionSuggestion>): String {
+        if (suggestions.isNotEmpty()) {
+            return "Mình đã nhận diện được ${suggestions.size} giao dịch và đề xuất ghi nhận bên dưới:"
         }
 
         val normalized = VietnameseFinanceParser.normalize(text)

@@ -129,12 +129,11 @@ fun ChatbotScreen(
                         MessageType.USER -> UserBubble(message = msg)
                         MessageType.BOT -> BotBubble(message = msg)
                         MessageType.TRANSACTION_SUGGESTION -> msg.transactionSuggestion?.let { suggestion ->
-                            BotBubble(message = msg)
                             TransactionSuggestionCard(
                                 suggestion = suggestion,
                                 currency = currency,
-                                onConfirm = { viewModel.confirmSuggestion() },
-                                onCancel  = { viewModel.dismissSuggestion() }
+                                onConfirm = { viewModel.confirmSuggestion(suggestion, msg.id) },
+                                onCancel  = { viewModel.dismissSuggestion(msg.id) }
                             )
                         }
                     }
