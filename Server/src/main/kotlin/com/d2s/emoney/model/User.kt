@@ -24,6 +24,9 @@ class User(
     @Column(nullable = false)
     var status: String = "ACTIVE",
 
+    @Column(name = "budget_threshold", nullable = false)
+    var budgetThreshold: Int = 80,
+
     @Column(name = "created_at", nullable = false, updatable = false)
     val createdAt: OffsetDateTime = OffsetDateTime.now(),
 

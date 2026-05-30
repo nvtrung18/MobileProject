@@ -18,7 +18,8 @@ class AuthRepository(
                 refreshToken = auth.refreshToken,
                 userId = auth.userId,
                 fullName = auth.fullName,
-                email = auth.email
+                email = auth.email,
+                budgetThreshold = auth.budgetThreshold
             )
         }
         return result
@@ -32,21 +33,23 @@ class AuthRepository(
                 refreshToken = auth.refreshToken,
                 userId = auth.userId,
                 fullName = auth.fullName,
-                email = auth.email
+                email = auth.email,
+                budgetThreshold = auth.budgetThreshold
             )
         }
         return result
     }
 
-    suspend fun updateProfile(fullName: String?): Result<AuthResponse> {
-        val result = safeApiCall { api.updateProfile(com.example.myapplication.data.network.model.UpdateProfileRequest(fullName)) }
+    suspend fun updateProfile(fullName: String?, budgetThreshold: Int?): Result<AuthResponse> {
+        val result = safeApiCall { api.updateProfile(com.example.myapplication.data.network.model.UpdateProfileRequest(fullName, budgetThreshold)) }
         result.onSuccess { auth ->
             tokenStore.saveSession(
                 accessToken = auth.accessToken,
                 refreshToken = auth.refreshToken,
                 userId = auth.userId,
                 fullName = auth.fullName,
-                email = auth.email
+                email = auth.email,
+                budgetThreshold = auth.budgetThreshold
             )
         }
         return result

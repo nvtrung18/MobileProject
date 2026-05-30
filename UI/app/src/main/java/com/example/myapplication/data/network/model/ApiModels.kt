@@ -7,7 +7,7 @@ import com.google.gson.annotations.SerializedName
 data class LoginRequest(val email: String, val password: String)
 data class RegisterRequest(val email: String, val password: String, val fullName: String?)
 data class RefreshTokenRequest(val refreshToken: String)
-data class UpdateProfileRequest(val fullName: String?)
+data class UpdateProfileRequest(val fullName: String?, val budgetThreshold: Int? = null)
 data class ChangePasswordRequest(val oldPassword: String, val newPassword: String)
 
 data class AuthResponse(
@@ -16,7 +16,8 @@ data class AuthResponse(
     @SerializedName("userId")       val userId: Long,
     @SerializedName("email")        val email: String,
     @SerializedName("fullName")     val fullName: String?,
-    @SerializedName("role")         val role: String
+    @SerializedName("role")         val role: String,
+    @SerializedName("budgetThreshold") val budgetThreshold: Int
 )
 
 /** Lightweight response returned by POST /api/auth/refresh */

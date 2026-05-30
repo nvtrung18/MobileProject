@@ -30,7 +30,7 @@ class AuthController(private val authService: AuthService) {
     fun updateProfile(
         @Valid @RequestBody request: UpdateProfileRequest
     ): ResponseEntity<ApiResponse<AuthResponse>> =
-        ResponseEntity.ok(ApiResponse.success(authService.updateProfile(currentUser().id, request.fullName), "Profile updated"))
+        ResponseEntity.ok(ApiResponse.success(authService.updateProfile(currentUser().id, request.fullName, request.budgetThreshold), "Profile updated"))
 
     @PutMapping("/password")
     fun changePassword(
