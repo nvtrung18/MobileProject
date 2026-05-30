@@ -17,6 +17,7 @@ data class SettingsUiState(
     val theme: String = "system",
     val language: String = "vi",
     val currency: String = "VND",
+    val budgetThreshold: Int = 80,
     val loggedOut: Boolean = false
 )
 
@@ -33,6 +34,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             tokenStore.fullName.collect { name ->
                 _uiState.value = _uiState.value.copy(fullName = name ?: "")
+            }
+        }
+        viewModelScope.launch {
+            tokenStore.budgetThreshold.collect { threshold ->
+                _uiState.value = _uiState.value.copy(budgetThreshold = threshold)
             }
         }
         viewModelScope.launch {
@@ -69,9 +75,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsStore.setCurrency(currency) }
     }
 
-    fun updateProfile(fullName: String) {
+    fun updateProfile(fullName: String, budgetThreshold: Int) {
         viewModelScope.launch {
-            val result = authRepo.updateProfile(fullName)
+            val result = authRepo.updateProfile(fullName, budgetThreshold)
             if (result.isSuccess) {
                 // The repo already updates the tokenStore
             } else {

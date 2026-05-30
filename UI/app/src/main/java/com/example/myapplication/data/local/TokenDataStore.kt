@@ -20,6 +20,7 @@ class TokenDataStore(private val context: Context) {
         private val KEY_USER_ID       = longPreferencesKey("user_id")
         private val KEY_FULL_NAME     = stringPreferencesKey("full_name")
         private val KEY_EMAIL         = stringPreferencesKey("email")
+        private val KEY_BUDGET_THRESHOLD = androidx.datastore.preferences.core.intPreferencesKey("budget_threshold")
     }
 
     val accessToken: Flow<String?> = context.tokenDataStore.data.map { it[KEY_ACCESS_TOKEN] }
@@ -27,13 +28,15 @@ class TokenDataStore(private val context: Context) {
     val userId:      Flow<Long?>   = context.tokenDataStore.data.map { it[KEY_USER_ID] }
     val fullName:    Flow<String?> = context.tokenDataStore.data.map { it[KEY_FULL_NAME] }
     val email:       Flow<String?> = context.tokenDataStore.data.map { it[KEY_EMAIL] }
+    val budgetThreshold: Flow<Int> = context.tokenDataStore.data.map { it[KEY_BUDGET_THRESHOLD] ?: 80 }
 
     suspend fun saveSession(
         accessToken: String,
         refreshToken: String?,
         userId: Long,
         fullName: String?,
-        email: String
+        email: String,
+        budgetThreshold: Int? = null
     ) {
         context.tokenDataStore.edit { prefs ->
             prefs[KEY_ACCESS_TOKEN]  = accessToken
@@ -41,6 +44,9 @@ class TokenDataStore(private val context: Context) {
             prefs[KEY_USER_ID]       = userId
             prefs[KEY_FULL_NAME]     = fullName ?: ""
             prefs[KEY_EMAIL]         = email
+            if (budgetThreshold != null) {
+                prefs[KEY_BUDGET_THRESHOLD] = budgetThreshold
+            }
         }
     }
 

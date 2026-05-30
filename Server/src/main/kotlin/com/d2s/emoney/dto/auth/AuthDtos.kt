@@ -21,7 +21,8 @@ data class RefreshRequest(
 )
 
 data class UpdateProfileRequest(
-    val fullName: String?
+    val fullName: String?,
+    val budgetThreshold: Int?
 )
 
 data class ChangePasswordRequest(
@@ -35,5 +36,6 @@ data class AuthResponse(
     val userId: Long,
     val email: String,
     val fullName: String?,
-    val role: String
+    val role: String,
+    val budgetThreshold: Int
 )
