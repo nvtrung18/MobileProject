@@ -34,6 +34,14 @@ class SavingsGoalService(
         goal.targetAmount = request.targetAmount
         goal.deadline = request.deadline
         goal.updatedAt = OffsetDateTime.now()
+        
+        // Update completion status in case target amount changed
+        if (goal.savedAmount >= goal.targetAmount) {
+            goal.isCompleted = true
+            goal.savedAmount = goal.targetAmount // cap at target
+        } else {
+            goal.isCompleted = false
+        }
         return SavingsGoalResponse.from(savingsGoalRepository.save(goal))
     }
 

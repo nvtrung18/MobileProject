@@ -73,6 +73,7 @@ fun DashboardScreen(
             totalExpense      = totalExpense,
             isLoading         = uiState.isLoading,
             currency          = currency,
+            unreadNotificationsCount = uiState.unreadNotificationsCount,
             onNotificationClick = onNavigateToNotifications
         )
 
@@ -146,6 +147,7 @@ private fun DashboardHeader(
     totalExpense: Long,
     isLoading: Boolean,
     currency: String,
+    unreadNotificationsCount: Int,
     onNotificationClick: () -> Unit
 ) {
     Box(
@@ -168,7 +170,19 @@ private fun DashboardHeader(
                     }
                 }
                 IconButton(onClick = onNotificationClick, modifier = Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))) {
-                    Icon(imageVector = Icons.Outlined.Notifications, contentDescription = "Thông báo", tint = Color.White)
+                    Box {
+                        Icon(imageVector = Icons.Outlined.Notifications, contentDescription = "Thông báo", tint = Color.White)
+                        if (unreadNotificationsCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Red)
+                                    .align(Alignment.TopEnd)
+                                    .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                            )
+                        }
+                    }
                 }
             }
 

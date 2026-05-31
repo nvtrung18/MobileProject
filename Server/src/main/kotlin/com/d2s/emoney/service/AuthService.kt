@@ -51,9 +51,12 @@ class AuthService(
         return buildAuthResponse(user)
     }
 
-    fun updateProfile(userId: Long, fullName: String?): AuthResponse {
+    fun updateProfile(userId: Long, fullName: String?, budgetThreshold: Int?): AuthResponse {
         val user = userRepository.findById(userId).orElseThrow { UnauthorizedException("Not found") }
         user.fullName = fullName
+        if (budgetThreshold != null) {
+            user.budgetThreshold = budgetThreshold
+        }
         user.updatedAt = OffsetDateTime.now()
         return buildAuthResponse(userRepository.save(user))
     }
@@ -74,6 +77,7 @@ class AuthService(
         userId = user.id,
         email = user.email,
         fullName = user.fullName,
-        role = user.role
+        role = user.role,
+        budgetThreshold = user.budgetThreshold
     )
 }
