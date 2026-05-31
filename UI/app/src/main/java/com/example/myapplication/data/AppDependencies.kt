@@ -25,8 +25,9 @@ object AppDependencies {
     val aiRepository           get() = AiRepository()
     
     fun init(context: Context) {
-        tokenStore = TokenDataStore(context)
-        settingsStore = SettingsDataStore(context)
+        if (::tokenStore.isInitialized) return
+        tokenStore = TokenDataStore(context.applicationContext)
+        settingsStore = SettingsDataStore(context.applicationContext)
         RetrofitClient.tokenStore = tokenStore  // wire auth interceptor
     }
 

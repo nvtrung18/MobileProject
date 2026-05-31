@@ -168,6 +168,11 @@ data class NotificationResponse(
     val createdAt: String
 )
 
+data class FcmTokenRequest(
+    val token: String
+)
+
+
 // ── AI ────────────────────────────────────────────────────────────────────────
 
 data class ChatRequest(val message: String, val context: String? = null)

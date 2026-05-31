@@ -49,6 +49,9 @@ dependencies {
     // Export Reports
     implementation("org.apache.poi:poi-ooxml:5.2.5")
     implementation("com.github.librepdf:openpdf:2.0.2")
+
+    // Firebase Admin SDK
+    implementation("com.google.firebase:firebase-admin:9.3.0")
 }
 
 // Exclude Android-specific AI files — they reference android.* / okhttp3 (Android flavour)

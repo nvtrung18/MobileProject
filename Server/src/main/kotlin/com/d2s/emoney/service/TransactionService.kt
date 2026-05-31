@@ -24,7 +24,8 @@ class TransactionService(
     private val auditLogRepository: AuditLogRepository,
     private val objectMapper: ObjectMapper,
     private val budgetRepository: BudgetRepository,
-    private val notificationRepository: NotificationRepository
+    private val notificationRepository: NotificationRepository,
+    private val notificationService: NotificationService
 ) {
     fun create(userId: Long, request: TransactionRequest): TransactionResponse {
         val user = userRepository.findById(userId).orElseThrow { ResourceNotFoundException("User not found") }
@@ -125,15 +126,7 @@ class TransactionService(
             val title = "Vượt giới hạn chi tiêu: ${category.name} (Tháng $month/$year)"
             val message = "Bạn đã chi tiêu vượt quá giới hạn ngân sách cho danh mục ${category.name} trong tháng $month/$year. Đã chi: ${spent.toLong()}đ / Giới hạn: ${limit.toLong()}đ."
             if (!notificationRepository.existsByUserIdAndTypeAndTitle(userId, "BUDGET", title)) {
-                notificationRepository.save(
-                    Notification(
-                        user = user,
-                        title = title,
-                        message = message,
-                        type = "BUDGET",
-                        readStatus = false
-                    )
-                )
+                notificationService.createAndSendNotification(user, title, message, "BUDGET")
             }
         } else if (percent >= user.budgetThreshold.toDouble()) {
             val title = "Sắp chạm giới hạn chi tiêu: ${category.name} (Tháng $month/$year)"
@@ -141,15 +134,7 @@ class TransactionService(
             val exceededTitle = "Vượt giới hạn chi tiêu: ${category.name} (Tháng $month/$year)"
             if (!notificationRepository.existsByUserIdAndTypeAndTitle(userId, "BUDGET", title) && 
                 !notificationRepository.existsByUserIdAndTypeAndTitle(userId, "BUDGET", exceededTitle)) {
-                notificationRepository.save(
-                    Notification(
-                        user = user,
-                        title = title,
-                        message = message,
-                        type = "BUDGET",
-                        readStatus = false
-                    )
-                )
+                notificationService.createAndSendNotification(user, title, message, "BUDGET")
             }
         }
     }

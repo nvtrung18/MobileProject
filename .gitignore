@@ -28,3 +28,7 @@ Thumbs.db
 # ── Old / duplicate modules (removed from project) ────────────────────────────
 UI/Backend/
 Backend/build/
+
+# ── Firebase Secrets ──────────────────────────────────────────────────────────
+**/firebase-service-account.json
+**/google-services.json
