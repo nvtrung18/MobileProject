@@ -25,6 +25,12 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.myapplication.worker.DailyReminderWorker
 import java.util.concurrent.TimeUnit
+import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,6 +39,7 @@ class MainActivity : ComponentActivity() {
         val settingsStore = AppDependencies.getSettingsStore()
         
         setupNotifications()
+        syncFcmToken()
 
         enableEdgeToEdge()
         setContent {
@@ -77,5 +84,27 @@ class MainActivity : ComponentActivity() {
             ExistingPeriodicWorkPolicy.KEEP,
             workRequest
         )
+    }
+
+    private fun syncFcmToken() {
+        val scope = CoroutineScope(Dispatchers.IO)
+        try {
+            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                if (!task.isSuccessful) return@addOnCompleteListener
+                val token = task.result ?: return@addOnCompleteListener
+                scope.launch {
+                    val tokenStore = AppDependencies.getTokenStore()
+                    tokenStore.saveFcmToken(token)
+                    val accessToken = tokenStore.accessToken.first()
+                    if (!accessToken.isNullOrEmpty()) {
+                        AppDependencies.notificationRepository.registerFcmToken(token)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // Firebase might not be configured yet (missing google-services.json)
+            // Guarding here ensures the app runs perfectly even without google-services.json
+            e.printStackTrace()
+        }
     }
 }

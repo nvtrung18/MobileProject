@@ -120,6 +120,12 @@ interface ApiService {
     @PATCH("api/notifications/{id}/read")
     suspend fun markNotificationRead(@Path("id") id: Long): Response<ApiResponse<Unit>>
 
+    @POST("api/notifications/fcm-token")
+    suspend fun registerFcmToken(@Body request: FcmTokenRequest): Response<ApiResponse<Unit>>
+
+    @HTTP(method = "DELETE", path = "api/notifications/fcm-token", hasBody = true)
+    suspend fun unregisterFcmToken(@Body request: FcmTokenRequest): Response<ApiResponse<Unit>>
+
     // ── AI ────────────────────────────────────────────────────────────────────
     @POST("api/ai/chat")
     suspend fun chat(@Body request: ChatRequest): Response<ChatResponse>

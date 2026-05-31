@@ -22,3 +22,8 @@ data class NotificationResponse(
         )
     }
 }
+
+data class RegisterFcmTokenRequest(
+    val token: String
+)
+

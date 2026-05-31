@@ -15,6 +15,7 @@ data class DashboardUiState(
     val fullName: String = "",
     val dashboard: DashboardResponse? = null,
     val recentTransactions: List<TransactionResponse> = emptyList(),
+    val unreadNotificationsCount: Int = 0,
     val error: String? = null
 )
 
@@ -22,32 +23,38 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val statsRepo  = AppDependencies.statisticsRepository
     private val txRepo     = AppDependencies.transactionRepository
+    private val notifRepo  = AppDependencies.notificationRepository
     private val tokenStore = AppDependencies.getTokenStore()
 
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState = _uiState.asStateFlow()
 
-    init { load() }
-
-    fun load() {
+    init {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
-
-            // Collect user name from DataStore
             tokenStore.fullName.collect { name ->
                 _uiState.value = _uiState.value.copy(fullName = name ?: "")
             }
         }
+        load()
+    }
+
+    fun load() {
         viewModelScope.launch {
-            val dashResult = statsRepo.getDashboard()
-            val txResult   = txRepo.list(page = 0, size = 5)
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            val dashResult  = statsRepo.getDashboard()
+            val txResult    = txRepo.list(page = 0, size = 5)
+            val notifResult = notifRepo.list()
+
+            val unreadCount = notifResult.getOrNull()?.count { !it.readStatus } ?: 0
 
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
                 dashboard = dashResult.getOrNull(),
                 recentTransactions = txResult.getOrNull()?.content ?: emptyList(),
+                unreadNotificationsCount = unreadCount,
                 error = dashResult.exceptionOrNull()?.message
                     ?: txResult.exceptionOrNull()?.message
+                    ?: notifResult.exceptionOrNull()?.message
             )
         }
     }
