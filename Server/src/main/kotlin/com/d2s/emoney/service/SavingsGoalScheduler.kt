@@ -13,7 +13,8 @@ import java.time.temporal.ChronoUnit
 @Component
 class SavingsGoalScheduler(
     private val savingsGoalRepository: SavingsGoalRepository,
-    private val notificationRepository: NotificationRepository
+    private val notificationRepository: NotificationRepository,
+    private val notificationService: NotificationService
 ) {
     private val log = LoggerFactory.getLogger(SavingsGoalScheduler::class.java)
 
@@ -37,15 +38,7 @@ class SavingsGoalScheduler(
 
                 // Ensure we don't duplicate notifications
                 if (!notificationRepository.existsByUserIdAndTypeAndTitle(goal.user.id, "GOAL", title)) {
-                    notificationRepository.save(
-                        Notification(
-                            user = goal.user,
-                            title = title,
-                            message = message,
-                            type = "GOAL",
-                            readStatus = false
-                        )
-                    )
+                    notificationService.createAndSendNotification(goal.user, title, message, "GOAL")
                     log.info("Generated GOAL notification for user ${goal.user.id} and goal '${goal.name}' (remaining: $daysRemaining days)")
                 }
             }

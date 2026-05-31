@@ -5,6 +5,9 @@ import com.example.myapplication.data.network.ApiService
 import com.example.myapplication.data.network.model.AuthResponse
 import com.example.myapplication.data.network.model.LoginRequest
 import com.example.myapplication.data.network.model.RegisterRequest
+import com.example.myapplication.data.AppDependencies
+import kotlinx.coroutines.flow.first
+
 
 class AuthRepository(
     private val api: ApiService,
@@ -21,6 +24,10 @@ class AuthRepository(
                 email = auth.email,
                 budgetThreshold = auth.budgetThreshold
             )
+            // Sync FCM token to backend
+            tokenStore.fcmToken.first()?.let { fcm ->
+                AppDependencies.notificationRepository.registerFcmToken(fcm)
+            }
         }
         return result
     }
@@ -36,6 +43,10 @@ class AuthRepository(
                 email = auth.email,
                 budgetThreshold = auth.budgetThreshold
             )
+            // Sync FCM token to backend
+            tokenStore.fcmToken.first()?.let { fcm ->
+                AppDependencies.notificationRepository.registerFcmToken(fcm)
+            }
         }
         return result
     }
@@ -59,5 +70,10 @@ class AuthRepository(
         return safeApiCall { api.changePassword(com.example.myapplication.data.network.model.ChangePasswordRequest(old, new)) }
     }
 
-    suspend fun logout() = tokenStore.clearSession()
+    suspend fun logout() {
+        tokenStore.fcmToken.first()?.let { fcm ->
+            AppDependencies.notificationRepository.unregisterFcmToken(fcm)
+        }
+        tokenStore.clearSession()
+    }
 }
