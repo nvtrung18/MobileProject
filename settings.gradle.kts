@@ -26,4 +26,4 @@ rootProject.name = "EMoney"
 
 // Android app module lives in UI/app
 include(":app")
-project(":app").projectDir = File(rootDir, "UI/app")
+project(":app").projectDir = File(rootDir, "UI_Refactored/app")

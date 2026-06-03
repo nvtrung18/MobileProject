@@ -14,14 +14,41 @@ suspend fun <T> safeApiCall(call: suspend () -> Response<com.example.myapplicati
                 Result.failure(Exception(body?.message ?: "Phản hồi không hợp lệ từ máy chủ"))
             }
         } else {
-            val errorMsg = when (response.code()) {
-                400 -> "Dữ liệu không hợp lệ"
-                401 -> "Phiên đăng nhập hết hạn, vui lòng đăng nhập lại"
-                403 -> "Không có quyền truy cập"
-                404 -> "Không tìm thấy dữ liệu"
-                409 -> "Dữ liệu đã tồn tại"
-                500 -> "Lỗi máy chủ nội bộ"
-                else -> "Lỗi (${response.code()})"
+            // Attempt to parse server error message first
+            val errorBodyString = try { response.errorBody()?.string() } catch (e: Exception) { null }
+            val serverMessage = if (!errorBodyString.isNullOrEmpty()) {
+                try {
+                    val gson = com.google.gson.Gson()
+                    val apiResponse = gson.fromJson(errorBodyString, com.example.myapplication.data.network.model.ApiResponse::class.java)
+                    apiResponse?.message
+                } catch (e: Exception) {
+                    null
+                }
+            } else null
+
+            val errorMsg = if (!serverMessage.isNullOrEmpty()) {
+                if (serverMessage == "Invalid credentials" || serverMessage.contains("credentials", ignoreCase = true)) {
+                    "Sai email hoặc mật khẩu"
+                } else {
+                    serverMessage
+                }
+            } else {
+                val rawUrl = response.raw().request.url.toString()
+                when (response.code()) {
+                    400 -> "Dữ liệu không hợp lệ"
+                    401 -> {
+                        if (rawUrl.contains("/api/auth/login")) {
+                            "Sai email hoặc mật khẩu"
+                        } else {
+                            "Phiên đăng nhập hết hạn, vui lòng đăng nhập lại"
+                        }
+                    }
+                    403 -> "Không có quyền truy cập"
+                    404 -> "Không tìm thấy dữ liệu"
+                    409 -> "Dữ liệu đã tồn tại"
+                    500 -> "Lỗi máy chủ nội bộ"
+                    else -> "Lỗi (${response.code()})"
+                }
             }
             Result.failure(Exception(errorMsg))
         }

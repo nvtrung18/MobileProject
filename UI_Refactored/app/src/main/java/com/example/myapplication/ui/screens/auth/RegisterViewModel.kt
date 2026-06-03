@@ -25,7 +25,7 @@ class RegisterViewModel(application: Application) : AndroidViewModel(application
     fun register(email: String, password: String, fullName: String?) {
         viewModelScope.launch {
             _uiState.value = RegisterUiState.Loading
-            _uiState.value = repository.register(email, password, fullName).fold(
+            _uiState.value = repository.register(email.trim().lowercase(), password, fullName).fold(
                 onSuccess = { RegisterUiState.Success },
                 onFailure = { RegisterUiState.Error(it.message ?: "Lỗi không xác định") }
             )

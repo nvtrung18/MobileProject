@@ -21,7 +21,7 @@ object RetrofitClient {
      * - Android Emulator  → 10.0.2.2 maps to host machine localhost
      * - Physical device   → replace with your machine's LAN IP, e.g. 192.168.x.x
      */
-    const val BASE_URL = "http://192.168.0.103:8080/"
+    const val BASE_URL = "http://10.216.168.219:8080/"
 
     // Populated once after login by calling RetrofitClient.tokenStore = ...
     var tokenStore: TokenDataStore? = null
@@ -61,14 +61,18 @@ object RetrofitClient {
      */
     private val tokenAuthenticator = object : Authenticator {
         override fun authenticate(route: Route?, response: Response): Request? {
-            // Prevent infinite retry loops: if this is already a refresh request, give up
-            if (response.request.url.toString().contains("/api/auth/refresh")) return null
+            val url = response.request.url.toString()
+            // Don't attempt refresh on auth endpoints themselves
+            if (url.contains("/api/auth/login") ||
+                url.contains("/api/auth/register") ||
+                url.contains("/api/auth/refresh")) return null
 
             // Don't retry more than once
             if (response.responseCount() >= 2) return null
 
             val store = tokenStore ?: return null
-            val refreshToken = runBlocking { store.accessToken.first() } ?: return null
+            // ✅ Fix: read refreshToken (not accessToken) for the refresh call
+            val refreshToken = runBlocking { store.refreshToken.first() } ?: return null
 
             // Build a bare OkHttp client (no interceptors) to avoid recursion
             val refreshClient = OkHttpClient.Builder()
@@ -90,21 +94,29 @@ object RetrofitClient {
                 val refreshResponse = refreshCall.execute()
 
                 if (refreshResponse.isSuccessful) {
-                    val body = refreshResponse.body() ?: return null
-                    // Persist the new tokens
-                    runBlocking {
-                        store.saveSession(
-                            accessToken = body.accessToken,
-                            refreshToken = body.refreshToken ?: refreshToken,
-                            userId = runBlocking { store.userId.first() } ?: 0L,
-                            fullName = runBlocking { store.fullName.first() },
-                            email = runBlocking { store.email.first() } ?: ""
-                        )
+                    val apiResponse = refreshResponse.body()
+                    if (apiResponse?.success == true && apiResponse.data != null) {
+                        val auth = apiResponse.data
+                        // Persist the new tokens
+                        runBlocking {
+                            store.saveSession(
+                                accessToken = auth.accessToken,
+                                refreshToken = auth.refreshToken ?: refreshToken,
+                                userId = auth.userId,
+                                fullName = auth.fullName ?: runBlocking { store.fullName.first() },
+                                email = auth.email,
+                                budgetThreshold = auth.budgetThreshold
+                            )
+                        }
+                        // Retry original request with new access token
+                        response.request.newBuilder()
+                            .header("Authorization", "Bearer ${auth.accessToken}")
+                            .build()
+                    } else {
+                        // Refresh failed → force logout by clearing session
+                        runBlocking { store.clearSession() }
+                        null
                     }
-                    // Retry original request with new access token
-                    response.request.newBuilder()
-                        .header("Authorization", "Bearer ${body.accessToken}")
-                        .build()
                 } else {
                     // Refresh failed → force logout by clearing session
                     runBlocking { store.clearSession() }

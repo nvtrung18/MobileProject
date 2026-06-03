@@ -26,7 +26,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     fun login(email: String, password: String) {
         viewModelScope.launch {
             _uiState.value = LoginUiState.Loading
-            _uiState.value = repository.login(email, password).fold(
+            _uiState.value = repository.login(email.trim().lowercase(), password).fold(
                 onSuccess = { LoginUiState.Success },
                 onFailure = { LoginUiState.Error(it.message ?: "Lỗi không xác định") }
             )

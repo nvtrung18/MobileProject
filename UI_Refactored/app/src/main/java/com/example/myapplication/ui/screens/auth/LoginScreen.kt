@@ -1,12 +1,14 @@
 package com.example.myapplication.ui.screens.auth
 
-import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,12 +19,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myapplication.ui.components.AppTextField
+import com.example.myapplication.ui.components.EMoneyTextField
 import com.example.myapplication.ui.components.LoadingOverlay
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.theme.*
@@ -35,6 +36,12 @@ import com.example.myapplication.utils.L
  * Màn hình đăng nhập người dùng.
  * Nhập: email + mật khẩu
  * Điều hướng: Dashboard (đăng nhập thành công) | RegisterScreen
+ *
+ * UI theo EMoney Design System:
+ * - Header: gradient logo 44x44dp + "EMoney" text, paddingTop 64dp
+ * - Welcome title 32.sp Bold
+ * - EMoneyTextField cho cả email và password
+ * - PrimaryButton với shadow effect
  */
 @Composable
 fun LoginScreen(
@@ -73,164 +80,176 @@ fun LoginScreen(
         return valid
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Gradient background
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(320.dp)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.primaryContainer
-                        )
-                    )
-                )
-        )
+    Box(modifier = Modifier.fillMaxSize().background(Color(0xFFF8F9FA))) {
+        LoadingOverlay(isVisible = isLoading)
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.Start
         ) {
-            Spacer(Modifier.height(60.dp))
+            Spacer(Modifier.height(64.dp))
 
-            // Logo + App name
-            Box(
-                modifier = Modifier
-                    .size(90.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(Color.White.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center
+            // ── Brand Header ──────────────────────────────────────────
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.AccountBalanceWallet,
-                    contentDescription = "Logo",
-                    tint = Color.White,
-                    modifier = Modifier.size(48.dp)
+                // Gradient logo box 44x44dp
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(Primary, Accent)
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = androidx.compose.material.icons.Icons.Rounded.AccountBalanceWallet,
+                        contentDescription = "EMoney Logo",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                // Brand name
+                Text(
+                    text = "EMoney",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.3).sp,
+                        color = Color(0xFF111827)
+                    )
                 )
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(40.dp))
 
+            // ── Welcome Title ─────────────────────────────────────────
             Text(
                 text = L.s("app_motto"),
                 style = MaterialTheme.typography.displaySmall.copy(
-                    color = Color.White,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp,
-                    fontWeight = FontWeight.Bold
+                    color = Color(0xFF111827)
                 )
             )
+            Spacer(Modifier.height(6.dp))
             Text(
-                text = L.s("app_desc"),
+                text = L.s("login_subtitle"),
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    color = Color.White.copy(alpha = 0.85f)
+                    color = Color(0xFF6B7280)
                 )
             )
 
             Spacer(Modifier.height(40.dp))
 
-            // Card form
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(32.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(32.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
+            // ── Form Fields ───────────────────────────────────────────
+            // Email field
+            EMoneyTextField(
+                value = email,
+                onValueChange = { email = it; emailError = "" },
+                label = if (isVi) "Email" else "Email",
+                placeholder = "example@gmail.com",
+                leadingIcon = Icons.Outlined.Email,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next
+                ),
+                isError = emailError.isNotEmpty(),
+                errorMessage = emailError
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            // Password field
+            EMoneyTextField(
+                value = password,
+                onValueChange = { password = it; passwordError = "" },
+                label = if (isVi) "Mật khẩu" else "Password",
+                placeholder = if (isVi) "Nhập mật khẩu" else "Enter your password",
+                leadingIcon = Icons.Default.Lock,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
+                isPassword = true,
+                isError = passwordError.isNotEmpty(),
+                errorMessage = passwordError
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            // ── API Error Banner ──────────────────────────────────────
+            apiError?.let { err ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Expense.copy(alpha = 0.08f))
+                        .border(
+                            width = 1.dp,
+                            color = Expense.copy(alpha = 0.3f),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Icon(
+                        Icons.Default.ErrorOutline,
+                        contentDescription = null,
+                        tint = Expense,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(err, style = MaterialTheme.typography.bodySmall.copy(color = Expense))
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // ── Login Button ──────────────────────────────────────────
+            PrimaryButton(
+                text = L.s("login"),
+                onClick = {
+                    apiError = null
+                    if (validate()) viewModel.login(email, password)
+                },
+                isLoading = isLoading
+            )
+
+            Spacer(Modifier.height(24.dp))
+
+            // ── Navigate to Register ──────────────────────────────────
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = L.s("no_account"),
+                    style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF6B7280))
+                )
+                TextButton(onClick = onNavigateToRegister, contentPadding = PaddingValues(0.dp)) {
                     Text(
-                        text = L.s("login"),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                        text = L.s("register_now"),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            color = Primary,
+                            fontWeight = FontWeight.Bold
                         )
                     )
-                    Text(
-                        text = L.s("login_subtitle"),
-                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-
-                    Spacer(Modifier.height(4.dp))
-
-                    AppTextField(
-                        value = email,
-                        onValueChange = { email = it; emailError = "" },
-                        placeholder = L.s("email"),
-                        leadingIcon = Icons.Outlined.Email,
-                        keyboardType = KeyboardType.Email,
-                        isError = emailError.isNotEmpty(),
-                        errorMessage = emailError
-                    )
-
-                    AppTextField(
-                        value = password,
-                        onValueChange = { password = it; passwordError = "" },
-                        placeholder = L.s("password_hint"),
-                        leadingIcon = Icons.Default.Lock,
-                        isPassword = true,
-                        imeAction = ImeAction.Done,
-                        isError = passwordError.isNotEmpty(),
-                        errorMessage = passwordError
-                    )
-
-                    Spacer(Modifier.height(4.dp))
-
-                    // API error banner
-                    apiError?.let { err ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Expense.copy(alpha = 0.1f))
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = Expense, modifier = Modifier.size(18.dp))
-                            Text(err, style = MaterialTheme.typography.bodySmall.copy(color = Expense))
-                        }
-                    }
-
-                    PrimaryButton(
-                        text = L.s("login"),
-                        onClick = {
-                            apiError = null
-                            if (validate()) viewModel.login(email, password)
-                        },
-                        isLoading = isLoading
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = L.s("no_account"),
-                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        )
-                        TextButton(onClick = onNavigateToRegister, contentPadding = PaddingValues(0.dp)) {
-                            Text(
-                                text = L.s("register_now"),
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
-                        }
-                    }
                 }
             }
 
             Spacer(Modifier.height(40.dp))
         }
-
-        LoadingOverlay(isVisible = isLoading)
     }
-
 }

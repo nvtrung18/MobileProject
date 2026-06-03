@@ -110,7 +110,8 @@ fun OutlineButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary
+    color: Color = MaterialTheme.colorScheme.primary,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
     OutlinedButton(
         onClick = onClick,
@@ -123,6 +124,14 @@ fun OutlineButton(
             contentColor = color
         )
     ) {
+        if (icon != null) {
+            androidx.compose.material3.Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(

@@ -2,10 +2,13 @@ package com.example.myapplication.ui.screens.settings
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -57,144 +60,179 @@ fun SettingsScreen(
         if (uiState.loggedOut) onLogout()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-    ) {
-        // ── Profile header ────────────────────────────────────────────────────
-        Box(
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background
+    ) { padding ->
+        LazyColumn(
             modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Primary, PrimaryLight)))
-                .padding(horizontal = 20.dp)
-                .padding(top = 52.dp, bottom = 32.dp)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 32.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Avatar
+            // ── Profile header ────────────────────────────────────────────────────
+            item {
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .clip(
+                            RoundedCornerShape(
+                                bottomStart = 32.dp,
+                                bottomEnd = 32.dp
+                            )
+                        )
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFF8B7FE8),
+                                    Color(0xFF4ECDC4)
+                                )
+                            )
+                        )
+                        .padding(horizontal = 24.dp)
+                        .padding(top = padding.calculateTopPadding() + 24.dp, bottom = 32.dp)
                 ) {
-                    Text(
-                        text = if (userName.isNotEmpty()) userName.first().toString() else "U",
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            color = Color.White,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                        )
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = userName,
-                        style = MaterialTheme.typography.headlineSmall.copy(color = Color.White)
-                    )
-                    Text(
-                        text = userEmail,
-                        style = MaterialTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.8f))
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color.White.copy(alpha = 0.2f))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = userJob,
-                            style = MaterialTheme.typography.labelSmall.copy(color = Color.White)
-                        )
+                        // Avatar
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.3f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (userName.isNotEmpty()) userName.first().toString() else "U",
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    color = Color.White,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                )
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = userName,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    color = Color.White,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                )
+                            )
+                            Text(
+                                text = userEmail,
+                                style = MaterialTheme.typography.bodyLarge.copy(color = Color.White.copy(alpha = 0.8f))
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.White.copy(alpha = 0.2f))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = userJob,
+                                    style = MaterialTheme.typography.labelMedium.copy(color = Color.White)
+                                )
+                            }
+                        }
                     }
                 }
             }
+
+            item {
+                Spacer(Modifier.height(24.dp))
+            }
+
+            // ── Account section ───────────────────────────────────────────────────
+            item {
+                SettingsGroup(title = L.s("profile")) {
+                    SettingsItem(
+                        icon = Icons.Rounded.ManageAccounts,
+                        label = L.s("edit_profile"),
+                        onClick = { onNavigateToProfile() }
+                    )
+                    SettingsItem(
+                        icon = Icons.Rounded.LockReset,
+                        label = L.s("change_password"),
+                        onClick = { onNavigateToPassword() }
+                    )
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(16.dp))
+            }
+
+            // ── Preferences ────────────────────────────────────────────────────────
+            item {
+                SettingsGroup(title = L.s("theme")) {
+                    SettingsItem(
+                        icon = Icons.Rounded.Palette,
+                        label = L.s("theme"),
+                        subtitle = when(uiState.theme) {
+                            "light" -> if (uiState.language == "vi") "Sáng" else "Light"
+                            "dark" -> if (uiState.language == "vi") "Tối" else "Dark"
+                            else -> if (uiState.language == "vi") "Theo hệ thống" else "System"
+                        },
+                        onClick = { showThemeDialog = true }
+                    )
+                    SettingsToggleItem(
+                        icon = Icons.Rounded.NotificationsActive,
+                        label = "Thông báo",
+                        checked = notificationsEnabled,
+                        onCheckedChange = { notificationsEnabled = it }
+                    )
+                    SettingsItem(
+                        icon = Icons.Rounded.Translate,
+                        label = L.s("language"),
+                        subtitle = if (uiState.language == "vi") "Tiếng Việt" else "English",
+                        onClick = { showLangDialog = true }
+                    )
+                    SettingsItem(
+                        icon = Icons.Rounded.CurrencyExchange,
+                        label = L.s("currency"),
+                        subtitle = uiState.currency,
+                        onClick = { showCurrencyDialog = true }
+                    )
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(16.dp))
+            }
+
+            // ── About ─────────────────────────────────────────────────────────────
+            item {
+                SettingsGroup(title = L.s("version")) {
+                    SettingsItem(
+                        icon = Icons.Rounded.Info,
+                        label = L.s("version"),
+                        subtitle = "1.0.0",
+                        onClick = { showVersionDialog = true }
+                    )
+                    SettingsItem(
+                        icon = Icons.Rounded.Shield,
+                        label = L.s("privacy"),
+                        onClick = { showPrivacyDialog = true }
+                    )
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(24.dp))
+            }
+
+            // ── Logout ────────────────────────────────────────────────────────────
+            item {
+                Box(modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
+                    OutlineButton(
+                        text = L.s("logout"),
+                        onClick = { showLogoutDialog = true },
+                        color = Expense,
+                        icon = androidx.compose.material.icons.Icons.Rounded.ExitToApp
+                    )
+                }
+            }
         }
-
-        Spacer(Modifier.height(20.dp))
-
-        // ── Account section ───────────────────────────────────────────────────
-        SettingsGroup(title = L.s("profile")) {
-            SettingsItem(
-                icon = Icons.Outlined.Person,
-                label = L.s("edit_profile"),
-                onClick = { onNavigateToProfile() }
-            )
-            SettingsItem(
-                icon = Icons.Outlined.Lock,
-                label = L.s("change_password"),
-                onClick = { onNavigateToPassword() }
-            )
-        }
-
-
-        Spacer(Modifier.height(16.dp))
-
-        // ── Preferences ────────────────────────────────────────────────────────
-        SettingsGroup(title = L.s("theme")) {
-            SettingsItem(
-                icon = Icons.Outlined.DarkMode,
-                label = L.s("theme"),
-                subtitle = when(uiState.theme) {
-                    "light" -> if (uiState.language == "vi") "Sáng" else "Light"
-                    "dark" -> if (uiState.language == "vi") "Tối" else "Dark"
-                    else -> if (uiState.language == "vi") "Theo hệ thống" else "System"
-                },
-                onClick = { showThemeDialog = true }
-            )
-            SettingsToggleItem(
-                icon = Icons.Outlined.Notifications,
-                label = "Thông báo",
-                checked = notificationsEnabled,
-                onCheckedChange = { notificationsEnabled = it }
-            )
-            SettingsItem(
-                icon = Icons.Outlined.Language,
-                label = L.s("language"),
-                subtitle = if (uiState.language == "vi") "Tiếng Việt" else "English",
-                onClick = { showLangDialog = true }
-            )
-            SettingsItem(
-                icon = Icons.Outlined.CurrencyExchange,
-                label = L.s("currency"),
-                subtitle = uiState.currency,
-                onClick = { showCurrencyDialog = true }
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        // ── About ─────────────────────────────────────────────────────────────
-        SettingsGroup(title = L.s("version")) {
-            SettingsItem(
-                icon = Icons.Outlined.Info,
-                label = L.s("version"),
-                subtitle = "1.0.0",
-                onClick = { showVersionDialog = true }
-            )
-            SettingsItem(
-                icon = Icons.Outlined.PrivacyTip,
-                label = L.s("privacy"),
-                onClick = { showPrivacyDialog = true }
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        // ── Logout ────────────────────────────────────────────────────────────
-        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-            OutlineButton(
-                text = "🚪 ${L.s("logout")}",
-                onClick = { showLogoutDialog = true },
-                color = Expense
-            )
-        }
-
-        Spacer(Modifier.height(32.dp))
     }
 
     // ── Dialogs ───────────────────────────────────────────────────────────
@@ -238,17 +276,17 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showVersionDialog = false },
             icon = {
-                Icon(Icons.Default.Info, contentDescription = null,
+                Icon(Icons.Rounded.Info, contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(32.dp))
             },
             title = { Text("Thông tin ứng dụng", style = MaterialTheme.typography.headlineSmall) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("📱 Tên: Spending App", style = MaterialTheme.typography.bodyMedium)
-                    Text("🆙 Phiên bản: 1.0.0", style = MaterialTheme.typography.bodyMedium)
-                    Text("👨‍💻 Phát triển bởi: Dev Team", style = MaterialTheme.typography.bodyMedium)
-                    Text("📅 Cập nhật: 05/2026", style = MaterialTheme.typography.bodyMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DialogInfoRow(icon = Icons.Rounded.Smartphone, text = "Tên: Spending App")
+                    DialogInfoRow(icon = Icons.Rounded.NewReleases, text = "Phiên bản: 1.0.0")
+                    DialogInfoRow(icon = Icons.Rounded.Code, text = "Phát triển bởi: Dev Team")
+                    DialogInfoRow(icon = Icons.Rounded.CalendarMonth, text = "Cập nhật: 05/2026")
                 }
             },
             confirmButton = {
@@ -265,21 +303,17 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showPrivacyDialog = false },
             icon = {
-                Icon(Icons.Default.PrivacyTip, contentDescription = null,
+                Icon(Icons.Rounded.Shield, contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(32.dp))
             },
             title = { Text("Chính sách bảo mật", style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("🔒 Dữ liệu của bạn được mã hóa và bảo vệ an toàn.",
-                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface))
-                    Text("📄 Chúng tôi không chia sẻ thông tin cá nhân với bên thứ ba.",
-                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface))
-                    Text("🧑‍💻 Bạn có toàn quyền truy cập, sửa và xóa dữ liệu của mình.",
-                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface))
-                    Text("📧 Liên hệ: support@spendingapp.vn",
-                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    DialogInfoRow(icon = Icons.Rounded.Lock, text = "Dữ liệu của bạn được mã hóa và bảo vệ an toàn.")
+                    DialogInfoRow(icon = Icons.Rounded.VisibilityOff, text = "Chúng tôi không chia sẻ thông tin cá nhân với bên thứ ba.")
+                    DialogInfoRow(icon = Icons.Rounded.AdminPanelSettings, text = "Bạn có toàn quyền truy cập, sửa và xóa dữ liệu của mình.")
+                    DialogInfoRow(icon = Icons.Rounded.Email, text = "Liên hệ: support@spendingapp.vn", isSubtle = true)
                 }
             },
             confirmButton = {
@@ -296,7 +330,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
             icon = {
-                Icon(Icons.Default.Logout, contentDescription = null, tint = Expense, modifier = Modifier.size(32.dp))
+                Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = Expense, modifier = Modifier.size(32.dp))
             },
             title = { Text("Đăng xuất?", style = MaterialTheme.typography.headlineSmall) },
             text = { Text("Bạn có chắc muốn đăng xuất không?", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) },
@@ -310,6 +344,33 @@ fun SettingsScreen(
             },
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
+}
+
+@Composable
+private fun DialogInfoRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    isSubtle: Boolean = false
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (isSubtle) MaterialTheme.colorScheme.onSurfaceVariant
+                   else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = text,
+            style = if (isSubtle)
+                MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else
+                MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
         )
     }
 }
@@ -353,19 +414,22 @@ private fun SelectionDialog(
 
 @Composable
 private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 24.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
         )
-        Card(
+        ElevatedCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(2.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
-            Column(content = content)
+            Column(
+                modifier = Modifier.padding(vertical = 8.dp),
+                content = content
+            )
         }
     }
 }
@@ -381,40 +445,43 @@ private fun SettingsItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
             Column {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
                     )
                 )
                 if (subtitle.isNotEmpty()) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp
                         )
                     )
                 }
@@ -423,7 +490,7 @@ private fun SettingsItem(
         Icon(
             imageVector = Icons.Default.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             modifier = Modifier.size(20.dp)
         )
     }
@@ -439,27 +506,34 @@ private fun SettingsToggleItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
                 )
             )
         }

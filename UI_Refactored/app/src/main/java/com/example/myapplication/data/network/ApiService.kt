@@ -16,7 +16,7 @@ interface ApiService {
 
     /** Synchronous (non-suspend) call used by the OkHttp Authenticator on its own thread */
     @POST("api/auth/refresh")
-    fun refreshToken(@Body request: RefreshTokenRequest): Call<RefreshResponse>
+    fun refreshToken(@Body request: RefreshTokenRequest): Call<ApiResponse<AuthResponse>>
 
     @PUT("api/auth/profile")
     suspend fun updateProfile(@Body request: UpdateProfileRequest): Response<ApiResponse<AuthResponse>>
