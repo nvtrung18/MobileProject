@@ -1,34 +1,83 @@
-# ── Gradle ────────────────────────────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════════════════════
+# .gitignore — EMoney Android Project
+# ══════════════════════════════════════════════════════════════════════════════
+
+# ── Gradle Build Outputs ───────────────────────────────────────────────────────
 *.iml
 .gradle
-/local.properties
-local.properties
-/build
 **/build/
 /captures
 .externalNativeBuild
 .cxx
 
-# ── IDE (Android Studio / IntelliJ) ──────────────────────────────────────────
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-/.idea/misc.xml
-/.idea/deploymentTargetSelector.xml
-/.idea/deviceManager.xml
-/.idea/MobileProject.iml
+# ── Local Config (machine-specific, KHÔNG push) ───────────────────────────────
+local.properties
+**/local.properties
 
-# ── OS ────────────────────────────────────────────────────────────────────────
+# ── IDE: Android Studio / IntelliJ ────────────────────────────────────────────
+.idea/
+*.iml
+
+# ── OS Generated Files ────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# ── Old / duplicate modules (removed from project) ────────────────────────────
+# ── JVM / Android Crash Logs (rác, không cần) ────────────────────────────────
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 🔒 BẢO MẬT — TUYỆT ĐỐI KHÔNG PUSH
+# ══════════════════════════════════════════════════════════════════════════════
+
+# Firebase & Google Services Keys
+**/google-services.json
+**/firebase-service-account.json
+**/*firebase-adminsdk*.json
+**/*service-account*.json
+**/*adminsdk*.json
+
+# Android Signing Keystore
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+**/keystore.properties
+
+# API Keys & Secrets
+.env
+.env.*
+secrets.properties
+**/secrets.properties
+api_keys.properties
+config.local.*
+
+# Certificate / Private Keys
+*.pem
+*.key
+*.cer
+*.crt
+
+# ── Personal / Project Documents (không cần trong repo code) ──────────────────
+*.docx
+*.pdf
+report_*.md
+report_*.docx
+*_report.*
+Mẫu*
+
+# ── Postman Collections (có thể chứa token/URL nhạy cảm) ─────────────────────
+*Postman*.json
+*postman*.json
+*.jmx
+
+# ── Old / Duplicate Modules ───────────────────────────────────────────────────
 UI/Backend/
 Backend/build/
 
-# ── Firebase Secrets ──────────────────────────────────────────────────────────
-**/firebase-service-account.json
-**/google-services.json
+# ── Plan/Design docs (tuỳ chọn — bỏ comment nếu muốn giữ riêng) ──────────────
+# *-plan.md
+# setting*.md
