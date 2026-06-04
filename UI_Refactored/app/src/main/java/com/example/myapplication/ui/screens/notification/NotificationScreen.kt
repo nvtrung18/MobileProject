@@ -159,4 +159,4 @@ private fun NotificationCard(notification: NotificationResponse, onClick: () -> 
             Text(text = timeFormatted, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.6f)))
         }
     }
-}
+}

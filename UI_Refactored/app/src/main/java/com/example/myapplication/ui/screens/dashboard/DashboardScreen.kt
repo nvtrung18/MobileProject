@@ -44,7 +44,7 @@ fun DashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val dashboard = uiState.dashboard
-    
+
     // Reload whenever the screen is resumed (e.g. returning from AddTransaction)
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -56,7 +56,7 @@ fun DashboardScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    
+
     // Get currency setting
     val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
     val currency by settingsStore.currency.collectAsState(initial = "VND")
@@ -237,4 +237,4 @@ private fun QuickActionCard(emoji: String, label: String, color: Color, modifier
         }
         Text(label, style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-}
+}
