@@ -1,10 +1,21 @@
 package com.example.myapplication.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -31,7 +42,7 @@ import com.example.myapplication.ui.screens.transaction.AddEditTransactionScreen
 import com.example.myapplication.ui.screens.transaction.TransactionHistoryScreen
 
 // Screens that show bottom nav bar
-private val bottomNavRoutes = setOf("dashboard", "report", "saving", "settings")
+private val bottomNavRoutes = setOf("dashboard", "report", "saving", "settings", "transaction/add")
 
 @Composable
 fun AppNavigation(navController: NavHostController) {
@@ -39,6 +50,7 @@ fun AppNavigation(navController: NavHostController) {
     val currentRoute = currentBackStack?.destination?.route
 
     val showBottomBar = currentRoute in bottomNavRoutes
+    var showAddTransactionSheet by remember { mutableStateOf(false) }
 
     Scaffold(
         bottomBar = {
@@ -46,6 +58,9 @@ fun AppNavigation(navController: NavHostController) {
                 AppBottomNavBar(
                     currentRoute = currentRoute ?: "dashboard",
                     onNavigate = { route ->
+                        if (currentRoute == "transaction/add" || currentRoute == "scanner") {
+                            navController.popBackStack()
+                        }
                         navController.navigate(route) {
                             popUpTo("dashboard") { saveState = true }
                             launchSingleTop = true
@@ -53,16 +68,46 @@ fun AppNavigation(navController: NavHostController) {
                         }
                     },
                     onAddTransaction = {
-                        navController.navigate("transaction/add")
+                        showAddTransactionSheet = true
                     }
                 )
             }
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(if (showBottomBar) innerPadding else androidx.compose.foundation.layout.PaddingValues())) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else 0.dp
+                )
+        ) {
             NavHost(
                 navController = navController,
-                startDestination = "login"
+                startDestination = "login",
+                enterTransition = {
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300)
+                    ) + fadeIn(animationSpec = tween(300))
+                },
+                exitTransition = {
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300)
+                    ) + fadeOut(animationSpec = tween(300))
+                },
+                popEnterTransition = {
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(300)
+                    ) + fadeIn(animationSpec = tween(300))
+                },
+                popExitTransition = {
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(300)
+                    ) + fadeOut(animationSpec = tween(300))
+                }
             ) {
                 // ── Auth ──────────────────────────────────────────────────────
                 composable("login") {
@@ -88,7 +133,13 @@ fun AppNavigation(navController: NavHostController) {
                 }
 
                 // ── Main tabs ─────────────────────────────────────────────────
-                composable("dashboard") {
+                composable(
+                    route = "dashboard",
+                    enterTransition = { fadeIn(tween(150)) },
+                    exitTransition = { fadeOut(tween(150)) },
+                    popEnterTransition = { fadeIn(tween(150)) },
+                    popExitTransition = { fadeOut(tween(150)) }
+                ) {
                     DashboardScreen(
                         onNavigateToTransactions = { navController.navigate("transaction/history") },
                         onNavigateToBudget = { navController.navigate("budget") },
@@ -99,7 +150,13 @@ fun AppNavigation(navController: NavHostController) {
                     )
                 }
 
-                composable("report") {
+                composable(
+                    route = "report",
+                    enterTransition = { fadeIn(tween(150)) },
+                    exitTransition = { fadeOut(tween(150)) },
+                    popEnterTransition = { fadeIn(tween(150)) },
+                    popExitTransition = { fadeOut(tween(150)) }
+                ) {
                     ReportScreen(onBack = { navController.popBackStack() })
                 }
 
@@ -140,7 +197,13 @@ fun AppNavigation(navController: NavHostController) {
                     )
                 }
 
-                composable("saving") { entry ->
+                composable(
+                    route = "saving",
+                    enterTransition = { fadeIn(tween(150)) },
+                    exitTransition = { fadeOut(tween(150)) },
+                    popEnterTransition = { fadeIn(tween(150)) },
+                    popExitTransition = { fadeOut(tween(150)) }
+                ) { entry ->
                     val parentEntry = remember(entry) { navController.getBackStackEntry("dashboard") }
                     val vm: SavingsGoalViewModel = viewModel(parentEntry)
                     SavingGoalScreen(
@@ -164,7 +227,13 @@ fun AppNavigation(navController: NavHostController) {
                     )
                 }
 
-                composable("settings") {
+                composable(
+                    route = "settings",
+                    enterTransition = { fadeIn(tween(150)) },
+                    exitTransition = { fadeOut(tween(150)) },
+                    popEnterTransition = { fadeIn(tween(150)) },
+                    popExitTransition = { fadeOut(tween(150)) }
+                ) {
                     SettingsScreen(
                         onBack = { navController.popBackStack() },
                         onLogout = {
@@ -214,7 +283,30 @@ fun AppNavigation(navController: NavHostController) {
                 }
 
                 // ── Scanner ───────────────────────────────────────────────────
-                composable("scanner") {
+                composable(
+                    route = "scanner",
+                    enterTransition = {
+                        slideIntoContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Up,
+                            animationSpec = tween(300)
+                        ) + fadeIn(animationSpec = tween(300))
+                    },
+                    exitTransition = {
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Down,
+                            animationSpec = tween(300)
+                        ) + fadeOut(animationSpec = tween(300))
+                    },
+                    popEnterTransition = {
+                        fadeIn(animationSpec = tween(300))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Down,
+                            animationSpec = tween(300)
+                        ) + fadeOut(animationSpec = tween(300))
+                    }
+                ) {
                     ScannerScreen(
                         onBack = { navController.popBackStack() },
                         onSaveSuccess = { navController.popBackStack() }
@@ -222,7 +314,30 @@ fun AppNavigation(navController: NavHostController) {
                 }
 
                 // ── Chatbot ───────────────────────────────────────────────────
-                composable("chatbot") {
+                composable(
+                    route = "chatbot",
+                    enterTransition = {
+                        slideIntoContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Up,
+                            animationSpec = tween(300)
+                        ) + fadeIn(animationSpec = tween(300))
+                    },
+                    exitTransition = {
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Down,
+                            animationSpec = tween(300)
+                        ) + fadeOut(animationSpec = tween(300))
+                    },
+                    popEnterTransition = {
+                        fadeIn(animationSpec = tween(300))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Down,
+                            animationSpec = tween(300)
+                        ) + fadeOut(animationSpec = tween(300))
+                    }
+                ) {
                     ChatbotScreen(onBack = { navController.popBackStack() })
                 }
 
@@ -230,6 +345,175 @@ fun AppNavigation(navController: NavHostController) {
                 composable("notifications") {
                     NotificationScreen(onBack = { navController.popBackStack() })
                 }
+            }
+        }
+        if (showAddTransactionSheet) {
+            AddTransactionBottomSheet(
+                onDismiss = { showAddTransactionSheet = false },
+                onManualClick = {
+                    showAddTransactionSheet = false
+                    navController.navigate("transaction/add")
+                },
+                onScanClick = {
+                    showAddTransactionSheet = false
+                    navController.navigate("scanner")
+                }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddTransactionBottomSheet(
+    onDismiss: () -> Unit,
+    onManualClick: () -> Unit,
+    onScanClick: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 8.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = "Thêm giao dịch",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            )
+            Text(
+                text = "Chọn phương thức nhập liệu",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Card(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { onManualClick() },
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F9FA)),
+                    border = BorderStroke(1.dp, Color(0xFFE9ECEF))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.Start,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFE8EAF6)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = null,
+                                tint = Color(0xFF3F51B5),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "Nhập thủ công",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            )
+                            Text(
+                                text = "Tự điền thông tin giao dịch",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            )
+                        }
+                    }
+                }
+
+                Card(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { onScanClick() },
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F9FA)),
+                    border = BorderStroke(1.dp, Color(0xFFE9ECEF))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.Start,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFE0F7FA)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CenterFocusWeak,
+                                contentDescription = null,
+                                tint = Color(0xFF00BCD4),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "Quét hóa đơn",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            )
+                            Text(
+                                text = "Nhận diện tự động qua camera",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
+            ) {
+                Text(
+                    text = "Huỷ bỏ",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                )
             }
         }
     }

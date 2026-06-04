@@ -443,55 +443,58 @@ private fun AmountInputSection(amount: String, onAmountChange: (String) -> Unit,
 
 @Composable
 private fun CategoryGridItem(category: CategoryResponse, isSelected: Boolean, onClick: () -> Unit) {
-    // Map category name to an emoji for visual display
-    val emoji = when {
-        // Vietnamese names
-        category.name.contains("Ăn")        -> "🍜"
-        category.name.contains("Đi lại")    || category.name.contains("Xe") -> "🚗"
-        category.name.contains("Mua sắm")   -> "🛍️"
-        category.name.contains("Nhà")       -> "🏠"
-        category.name.contains("Lương")     || category.name.contains("Thu nhập") -> "💰"
-        category.name.contains("Hóa đơn")   || category.name.contains("Điện") -> "💡"
-        category.name.contains("Y tế")      -> "🏥"
-        category.name.contains("Giải trí")  -> "🎮"
-        category.name.contains("Giáo dục")  -> "📚"
-        category.name.contains("Tiết kiệm") -> "🏷️"
-        category.name.contains("Quà")       -> "🎁"
-        category.name.contains("Đầu tư")    -> "📈"
-        category.name.contains("Khác")      -> "📌"
-        // English names (from API) - case insensitive
-        category.name.contains("Food", ignoreCase = true)  || category.name.contains("Drink", ignoreCase = true) || category.name.contains("Dining", ignoreCase = true) -> "🍜"
-        category.name.contains("Transport", ignoreCase = true) || category.name.contains("Travel", ignoreCase = true) -> "🚗"
-        category.name.contains("Shopping", ignoreCase = true)   -> "🛍️"
-        category.name.contains("Housing", ignoreCase = true)    || category.name.contains("Rent", ignoreCase = true) || category.name.contains("Home", ignoreCase = true) -> "🏠"
-        category.name.contains("Salary", ignoreCase = true)     || category.name.contains("Income", ignoreCase = true) -> "💰"
-        category.name.contains("Bill", ignoreCase = true)       || category.name.contains("Utilit", ignoreCase = true) || category.name.contains("Electric", ignoreCase = true) -> "💡"
-        category.name.contains("Health", ignoreCase = true)     || category.name.contains("Medical", ignoreCase = true) -> "🏥"
-        category.name.contains("Entertainment", ignoreCase = true) -> "🎮"
-        category.name.contains("Education", ignoreCase = true)  -> "📚"
-        category.name.contains("Freelance", ignoreCase = true)  -> "💼"
-        category.name.contains("Investment", ignoreCase = true) || category.name.contains("Invest", ignoreCase = true) -> "📈"
-        category.name.contains("Gift", ignoreCase = true)       -> "🎁"
-        category.name.contains("Saving", ignoreCase = true)     -> "🏷️"
-        category.name.contains("Other", ignoreCase = true)      -> "📌"
-        else -> "📂"
-    }
-    val catColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+    val themeColor = categoryColorForName(category.name)
+    val themeBgColor = categoryBgColorForName(category.name)
 
-    Column(
-        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(catColor)
-            .clickable(onClick = onClick).padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+    val chipBg = if (isSelected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val borderStroke = if (isSelected) {
+        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        null
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        border = borderStroke,
+        colors = CardDefaults.cardColors(containerColor = chipBg)
     ) {
-        Text(emoji, fontSize = 22.sp)
-        Text(
-            text = category.name,
-            style = MaterialTheme.typography.labelSmall.copy(
-                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium
-            ),
-            maxLines = 1
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(themeBgColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = categoryIconForName(category.name),
+                    contentDescription = null,
+                    tint = themeColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Text(
+                text = category.name,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                ),
+                maxLines = 1
+            )
+        }
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
+import com.example.myapplication.ui.components.categoryIconForName
+import com.example.myapplication.ui.components.categoryColorForName
 import com.example.myapplication.ui.theme.*
 import com.example.myapplication.utils.L
 
@@ -510,7 +513,8 @@ private fun CategoryBreakdownRow(
     percentage: Float,
     currency: String
 ) {
-    val emoji = categoryEmoji(name)
+    val icon = categoryIconForName(name)
+    val themeColor = categoryColorForName(name)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -523,7 +527,12 @@ private fun CategoryBreakdownRow(
                 verticalAlignment     = Alignment.CenterVertically,
                 modifier              = Modifier.weight(1f)
             ) {
-                Text(emoji, fontSize = 18.sp)
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = themeColor,
+                    modifier = Modifier.size(20.dp)
+                )
                 Text(
                     text     = L.translateCategory(name),
                     style    = MaterialTheme.typography.bodyMedium.copy(
@@ -557,49 +566,13 @@ private fun CategoryBreakdownRow(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp)),
-            color       = MaterialTheme.colorScheme.primary,
+            color       = themeColor,
             trackColor  = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
         )
     }
 }
 
-/** Map category name to emoji — centralised for easy extension. */
-private fun categoryEmoji(name: String): String = when {
-    name.contains("Ăn", ignoreCase = true)        ||
-    name.contains("Food", ignoreCase = true)       ||
-    name.contains("Đồ ăn", ignoreCase = true)      -> "🍜"
 
-    name.contains("Đi lại", ignoreCase = true)     ||
-    name.contains("Transport", ignoreCase = true)   ||
-    name.contains("Xe", ignoreCase = true)          -> "🚗"
-
-    name.contains("Mua sắm", ignoreCase = true)    ||
-    name.contains("Shopping", ignoreCase = true)    -> "🛍️"
-
-    name.contains("Y tế", ignoreCase = true)        ||
-    name.contains("Health", ignoreCase = true)      ||
-    name.contains("Thuốc", ignoreCase = true)       -> "💊"
-
-    name.contains("Giải trí", ignoreCase = true)   ||
-    name.contains("Entertain", ignoreCase = true)   -> "🎮"
-
-    name.contains("Giáo dục", ignoreCase = true)   ||
-    name.contains("Education", ignoreCase = true)   -> "📚"
-
-    name.contains("Nhà", ignoreCase = true)         ||
-    name.contains("Home", ignoreCase = true)        ||
-    name.contains("Tiền thuê", ignoreCase = true)   -> "🏠"
-
-    name.contains("Lương", ignoreCase = true)       ||
-    name.contains("Salary", ignoreCase = true)      ||
-    name.contains("Income", ignoreCase = true)      -> "💰"
-
-    name.contains("Điện", ignoreCase = true)        ||
-    name.contains("Nước", ignoreCase = true)        ||
-    name.contains("Utility", ignoreCase = true)     -> "💡"
-
-    else -> "📌"
-}
 
 // ── Export dialog ─────────────────────────────────────────────────────────────
 
@@ -624,14 +597,14 @@ private fun ExportDialog(
                     )
                 )
                 ExportOption(
-                    emoji    = "📊",
+                    icon     = Icons.Default.BarChart,
                     label    = if (L.isVi()) "Xuất file Excel (.xlsx)" else "Export Excel (.xlsx)",
                     subtitle = if (L.isVi()) "Dữ liệu dạng bảng, dễ chỉnh sửa" else "Table format, easy to edit",
                     color    = Income,
                     onClick  = onExportExcel
                 )
                 ExportOption(
-                    emoji    = "📄",
+                    icon     = Icons.Default.Description,
                     label    = if (L.isVi()) "Xuất file PDF" else "Export PDF",
                     subtitle = if (L.isVi()) "Báo cáo hoàn chỉnh, dùng để in" else "Complete report, ready to print",
                     color    = Expense,
@@ -650,7 +623,7 @@ private fun ExportDialog(
 
 @Composable
 private fun ExportOption(
-    emoji: String,
+    icon: ImageVector,
     label: String,
     subtitle: String,
     color: Color,
@@ -666,7 +639,12 @@ private fun ExportOption(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment     = Alignment.CenterVertically
     ) {
-        Text(text = emoji, fontSize = 24.sp)
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(28.dp)
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text  = label,

@@ -9,7 +9,7 @@
         <option name="modules">
           <set>
             <option value="$PROJECT_DIR$" />
-            <option value="$PROJECT_DIR$/UI/app" />
+            <option value="$PROJECT_DIR$/UI_Refactored/app" />
           </set>
         </option>
       </GradleProjectSettings>

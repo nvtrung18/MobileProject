@@ -2,6 +2,7 @@ package com.example.myapplication.ui.screens.saving
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -11,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -59,8 +61,6 @@ fun SavingGoalDetailScreen(
         return
     }
 
-    val emoji = categoryEmojiForName(goal.name)
-
     val progress = (goal.progressPercent / 100).toFloat().coerceIn(0f, 1f)
     val daysRemaining = try {
         val deadline = LocalDate.parse(goal.deadline)
@@ -90,34 +90,48 @@ fun SavingGoalDetailScreen(
             AppCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Box(
-                        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primary.copy(0.1f)),
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(if (goal.isCompleted) Income.copy(0.15f) else MaterialTheme.colorScheme.primary.copy(0.15f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(emoji, fontSize = 28.sp)
-                    }
-                    Column {
-                        Text(goal.name, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                        Text(
-                            "${formatAmountFull(goal.savedAmount.toLong(), currency)} / ${formatAmountFull(goal.targetAmount.toLong(), currency)}",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(
+                            imageVector = savingGoalIconForName(goal.name),
+                            contentDescription = null,
+                            tint = if (goal.isCompleted) Income else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp)
                         )
                     }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(goal.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(goal.deadline, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        }
+                        Text("$daysRemaining ngày còn lại", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    }
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = formatAmountFull(goal.savedAmount.toLong(), currency),
+                        style = MaterialTheme.typography.titleMedium.copy(color = if (goal.isCompleted) Income else MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "/ ${formatAmountFull(goal.targetAmount.toLong(), currency)}",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)),
+                    modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
                     color = if (goal.isCompleted) Income else MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${goal.progressPercent.toInt()}% hoàn thành", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("$daysRemaining ngày", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    }
-                }
+                Text("${goal.progressPercent.toInt()}% hoàn thành", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
             }
 
             // ── Update Amount Card ─────────────────────────────────────────────
@@ -128,38 +142,88 @@ fun SavingGoalDetailScreen(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     
-                    AppTextField(
+                    OutlinedTextField(
                         value = formatMoneyInput(amountText),
                         onValueChange = { amountText = onlyDigits(it) },
-                        placeholder = if (L.isVi()) "Nhập số tiền" else "Enter amount",
-                        leadingIcon = Icons.Default.AttachMoney,
-                        keyboardType = KeyboardType.Number
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = {
+                            Text(
+                                text = if (L.isVi()) "Nhập số tiền" else "Enter amount",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                            )
+                        },
+                        leadingIcon = {
+                            Box(
+                                modifier = Modifier.size(20.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "đ",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (amountText.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                )
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number
+                        ),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                            errorBorderColor = Expense,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            cursorColor = MaterialTheme.colorScheme.primary,
+                            focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
                     )
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(
-                            onClick = {
-                                val amt = amountText.toLongOrNull() ?: 0L
-                                if (amt > 0) {
-                                    viewModel.contribute(goalId, amt)
-                                    amountText = ""
-                                }
-                            },
-                            modifier = Modifier.weight(1f).height(50.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Income),
-                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(
+                                    brush = Brush.horizontalGradient(
+                                        colors = listOf(Color(0xFF6C5CE7), Color(0xFF00CEC9))
+                                    )
+                                )
+                                .clickable {
+                                    val amt = amountText.toLongOrNull() ?: 0L
+                                    if (amt > 0) {
+                                        viewModel.contribute(goalId, amt)
+                                        amountText = ""
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                if (L.isVi()) "Thêm tiền" else "Add",
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color.White)
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    if (L.isVi()) "Thêm tiền" else "Add",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
                         }
 
-                        Button(
+                        OutlinedButton(
                             onClick = {
                                 val amt = amountText.toLongOrNull() ?: 0L
                                 if (amt > 0) {
@@ -168,15 +232,18 @@ fun SavingGoalDetailScreen(
                                 }
                             },
                             modifier = Modifier.weight(1f).height(50.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Expense),
+                            shape = RoundedCornerShape(24.dp),
+                            border = BorderStroke(1.5.dp, Expense),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = Expense
+                            ),
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 if (L.isVi()) "Rút ra" else "Withdraw",
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 1
                             )
                         }
@@ -196,13 +263,16 @@ fun SavingGoalDetailScreen(
                     onBack()
                 },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(27.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Expense),
-                border = BorderStroke(1.dp, Expense.copy(0.3f))
+                border = BorderStroke(1.5.dp, Expense)
             ) {
                 Icon(Icons.Default.DeleteOutline, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(if (L.isVi()) "Xóa mục tiêu" else "Delete Goal")
+                Text(
+                    if (L.isVi()) "Xóa mục tiêu" else "Delete Goal",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                )
             }
         }
     }

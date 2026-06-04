@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 data class DashboardUiState(
     val isLoading: Boolean = true,
     val fullName: String = "",
+    val email: String = "",
     val dashboard: DashboardResponse? = null,
     val recentTransactions: List<TransactionResponse> = emptyList(),
     val unreadNotificationsCount: Int = 0,
@@ -33,6 +34,11 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             tokenStore.fullName.collect { name ->
                 _uiState.value = _uiState.value.copy(fullName = name ?: "")
+            }
+        }
+        viewModelScope.launch {
+            tokenStore.email.collect { email ->
+                _uiState.value = _uiState.value.copy(email = email ?: "")
             }
         }
         load()

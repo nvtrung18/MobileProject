@@ -57,7 +57,7 @@ fun NotificationScreen(
             }
         } else if (notifications.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                EmptyState(emoji = "🔔", title = "Không có thông báo", subtitle = "Bạn đã đọc tất cả thông báo")
+                EmptyState(icon = Icons.Default.Notifications, title = "Không có thông báo", subtitle = "Bạn đã đọc tất cả thông báo")
             }
         } else {
             LazyColumn(
@@ -103,11 +103,11 @@ fun NotificationScreen(
 
 @Composable
 private fun NotificationCard(notification: NotificationResponse, onClick: () -> Unit) {
-    val typeEmoji = when (notification.type) {
-        "BUDGET"      -> "⚠️"
-        "GOAL"        -> "🎯"
-        "TRANSACTION" -> "💰"
-        else          -> "🔔"
+    val typeIcon = when (notification.type) {
+        "BUDGET"      -> Icons.Default.Warning
+        "GOAL"        -> Icons.Default.TrackChanges
+        "TRANSACTION" -> Icons.Default.SwapHoriz
+        else          -> Icons.Default.Notifications
     }
     val timeFormatted = try {
         val dt = OffsetDateTime.parse(notification.createdAt)
@@ -134,7 +134,17 @@ private fun NotificationCard(notification: NotificationResponse, onClick: () -> 
                 }),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = typeEmoji, fontSize = 20.sp)
+            Icon(
+                imageVector = typeIcon,
+                contentDescription = null,
+                tint = when (notification.type) {
+                    "TRANSACTION" -> MaterialTheme.colorScheme.primary
+                    "BUDGET"      -> Warning
+                    "GOAL"        -> Income
+                    else          -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(22.dp)
+            )
         }
 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

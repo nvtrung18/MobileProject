@@ -61,3 +61,11 @@ val CatHome = Color(0xFFFF9E80)
 val CatOther = Color(0xFFCFD8DC)
 val CatElectric = Color(0xFFEA80FC)
 val CatInvestment = Color(0xFFB9F6CA)
+
+val Purple = Color(0xFF8B7FE8)
+
+val Teal   = Color(0xFF4ECDC4)
+
+val Dark   = Color(0xFF1C1B1F)
+
+val Gray   = Color(0xFF49454F)

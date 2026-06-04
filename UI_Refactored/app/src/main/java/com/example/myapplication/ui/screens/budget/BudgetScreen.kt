@@ -46,6 +46,7 @@ import com.example.myapplication.ui.components.AppCard
 import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.BudgetProgressBar
 import com.example.myapplication.ui.components.formatAmountFull
+import com.example.myapplication.ui.components.categoryIconForName
 import com.example.myapplication.ui.theme.Expense
 import com.example.myapplication.ui.theme.Income
 import com.example.myapplication.utils.L
@@ -264,7 +265,12 @@ private fun BudgetCard(
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = categoryEmojiFor(catName), fontSize = 20.sp)
+                    Icon(
+                        imageVector = categoryIconForName(catName),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
                 Column {
                     Text(
@@ -357,14 +363,3 @@ private fun AddBudgetCard(onClick: () -> Unit) {
     }
 }
 
-private fun categoryEmojiFor(name: String) = when {
-    name.contains("Ăn", ignoreCase = true) || name.contains("Food", ignoreCase = true) -> "🍜"
-    name.contains("Nhà", ignoreCase = true) || name.contains("Home", ignoreCase = true) -> "🏠"
-    name.contains("Xe", ignoreCase = true) || name.contains("Đi lại", ignoreCase = true) || name.contains("Transport", ignoreCase = true) -> "🚗"
-    name.contains("Mua sắm", ignoreCase = true) || name.contains("Shopping", ignoreCase = true) -> "🛍️"
-    name.contains("Y tế", ignoreCase = true) || name.contains("Health", ignoreCase = true) -> "🏥"
-    name.contains("Giải trí", ignoreCase = true) || name.contains("Entertainment", ignoreCase = true) -> "🎮"
-    name.contains("Hóa đơn", ignoreCase = true) || name.contains("Bill", ignoreCase = true) || name.contains("Điện", ignoreCase = true) -> "💡"
-    name.contains("Giáo dục", ignoreCase = true) || name.contains("Education", ignoreCase = true) -> "📚"
-    else -> "💳"
-}

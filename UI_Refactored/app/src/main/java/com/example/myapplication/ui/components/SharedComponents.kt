@@ -21,6 +21,7 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -322,7 +323,12 @@ fun CategoryChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(text = category.emoji, fontSize = 16.sp)
+            Icon(
+                imageVector = categoryIconForName(category.name),
+                contentDescription = null,
+                tint = textColor,
+                modifier = Modifier.size(18.dp)
+            )
             Text(
                 text = category.name,
                 style = MaterialTheme.typography.labelMedium.copy(color = textColor)
@@ -518,7 +524,7 @@ fun BudgetProgressBar(
 // ─── EMPTY STATE ──────────────────────────────────────────────────────────────
 @Composable
 fun EmptyState(
-    emoji: String,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier
@@ -528,7 +534,12 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(text = emoji, fontSize = 48.sp, textAlign = TextAlign.Center)
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+            modifier = Modifier.size(64.dp)
+        )
         Spacer(Modifier.height(8.dp))
         Text(
             text = title,
@@ -582,7 +593,8 @@ fun LoadingOverlay(isVisible: Boolean) {
 fun TransactionApiRow(transaction: TransactionResponse, currency: String, onClick: () -> Unit) {
     val isExpense = transaction.type == "EXPENSE"
     val icon      = categoryIconForName(transaction.categoryName)
-    val color     = if (isExpense) Expense.copy(alpha = 0.12f) else Income.copy(alpha = 0.12f)
+    val iconColor = categoryColorForName(transaction.categoryName)
+    val iconBg    = categoryBgColorForName(transaction.categoryName)
     val dateObj = try {
         LocalDate.parse(transaction.transactionDate)
     } catch (_: Exception) { null }
@@ -595,28 +607,47 @@ fun TransactionApiRow(transaction: TransactionResponse, currency: String, onClic
     }
 
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(color), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(44.dp).clip(CircleShape).background(iconBg), contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isExpense) Expense else Income,
+                    tint = iconColor,
                     modifier = Modifier.size(22.dp)
                 )
             }
             Column {
-                Text(L.translateCategory(transaction.categoryName), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium))
+                Text(L.translateCategory(transaction.categoryName), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold))
                 Text(transaction.note ?: "—", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Column(horizontalAlignment = Alignment.End) {
+            val formatted = formatAmountFull(transaction.amount.toLong(), currency)
+            val annotated = buildAnnotatedString {
+                append(if (isExpense) "-" else "+")
+                val spaceIndex = formatted.lastIndexOf(" ")
+                if (spaceIndex != -1) {
+                    append(formatted.substring(0, spaceIndex + 1))
+                    withStyle(style = SpanStyle(textDecoration = TextDecoration.Underline)) {
+                        append(formatted.substring(spaceIndex + 1))
+                    }
+                } else {
+                    append(formatted)
+                }
+            }
             Text(
-                text = "${if (isExpense) "-" else "+"} ${formatAmount(transaction.amount.toLong(), currency)}",
-                style = MaterialTheme.typography.titleSmall.copy(color = if (isExpense) Expense else Income, fontWeight = FontWeight.SemiBold)
+                text = annotated,
+                style = MaterialTheme.typography.titleSmall.copy(color = if (isExpense) Expense else Income, fontWeight = FontWeight.Bold)
             )
             Text(dateLabel, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
         }
@@ -631,27 +662,48 @@ fun categoryIconForName(name: String?): ImageVector = when {
     name.contains("Nhà") || name.contains("Home")      -> Icons.Default.Home
     name.contains("Lương") || name.contains("Salary") || name.contains("Thu nhập") -> Icons.Default.AttachMoney
     name.contains("Hóa đơn") || name.contains("Bill") || name.contains("Điện") -> Icons.Default.ReceiptLong
-    name.contains("Y tế") || name.contains("Health") || name.contains("Medical") -> Icons.Default.MedicalServices
+    name.contains("Y tế") || name.contains("Health") || name.contains("Medical") || name.contains("Sức khỏe") -> Icons.Default.MedicalServices
     name.contains("Giải trí") || name.contains("Entertain") || name.contains("Game") -> Icons.Default.SportsEsports
     name.contains("Giáo dục") || name.contains("Education") || name.contains("Học") -> Icons.Default.School
     name.contains("Du lịch") || name.contains("Travel") || name.contains("Lịch") -> Icons.Default.Flight
     name.contains("Cưới") || name.contains("Wed") || name.contains("Hôn") -> Icons.Default.Favorite
+    name.contains("Freelance") || name.contains("Work") || name.contains("Việc") -> Icons.Default.Work
     else -> Icons.Default.Category
 }
 
-fun categoryEmojiForName(name: String?): String = when {
-    name == null -> "💳"
-    name.contains("Ăn") || name.contains("Food")       -> "🍜"
-    name.contains("Đi lại") || name.contains("Transport") || name.contains("Xe") -> "🚗"
-    name.contains("Mua sắm") || name.contains("Shopping") -> "🛍️"
-    name.contains("Nhà") || name.contains("Home")      -> "🏠"
-    name.contains("Lương") || name.contains("Salary") || name.contains("Thu nhập") -> "💰"
-    name.contains("Hóa đơn") || name.contains("Bill") || name.contains("Điện") -> "💡"
-    name.contains("Y tế") || name.contains("Health") || name.contains("Medical") -> "🏥"
-    name.contains("Giải trí") || name.contains("Entertain") || name.contains("Game") -> "🎮"
-    name.contains("Giáo dục") || name.contains("Education") || name.contains("Học") -> "📚"
-    name.contains("Du lịch") || name.contains("Travel") || name.contains("Lịch") -> "✈️"
-    name.contains("Cưới") || name.contains("Wed") || name.contains("Hôn") -> "💍"
-    else -> "🎯"
+fun savingGoalIconForName(name: String?): ImageVector {
+    if (name == null) return Icons.Default.TrackChanges
+    val n = name.lowercase()
+    return when {
+        n.contains("nhà") || n.contains("house") || n.contains("home") -> Icons.Default.Home
+        n.contains("xe") || n.contains("car") || n.contains("transport") -> Icons.Default.DirectionsCar
+        n.contains("du lịch") || n.contains("travel") || n.contains("flight") -> Icons.Default.Flight
+        n.contains("khẩn cấp") || n.contains("sos") || n.contains("health") || n.contains("y tế") -> Icons.Default.Warning
+        n.contains("đám cưới") || n.contains("wedding") || n.contains("love") || n.contains("hôn") -> Icons.Default.Favorite
+        n.contains("học tập") || n.contains("education") || n.contains("school") || n.contains("học") -> Icons.Default.School
+        else -> Icons.Default.TrackChanges
+    }
+}
+
+fun categoryColorForName(name: String?): Color {
+    val n = name?.lowercase() ?: ""
+    return when {
+        n.contains("ăn") || n.contains("food") || n.contains("drink") || n.contains("dining") -> CatFood
+        n.contains("đi lại") || n.contains("transport") || n.contains("xe") -> CatTransport
+        n.contains("mua sắm") || n.contains("shopping") -> CatShopping
+        n.contains("giải trí") || n.contains("entertainment") || n.contains("game") -> CatEntertain
+        n.contains("y tế") || n.contains("health") || n.contains("medical") || n.contains("sức khỏe") -> CatHealth
+        n.contains("hóa đơn") || n.contains("bill") || n.contains("điện") || n.contains("utilit") -> CatElectric
+        n.contains("giáo dục") || n.contains("education") || n.contains("học") -> CatEducation
+        n.contains("lương") || n.contains("salary") || n.contains("thu nhập") -> Income
+        n.contains("freelance") -> Color(0xFF6C5CE7)
+        n.contains("đầu tư") || n.contains("investment") -> CatInvestment
+        n.contains("quà") || n.contains("gift") -> Color(0xFFFD79A8)
+        else -> CatOther
+    }
+}
+
+fun categoryBgColorForName(name: String?): Color {
+    return categoryColorForName(name).copy(alpha = 0.15f)
 }
 

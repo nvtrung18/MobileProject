@@ -148,7 +148,7 @@ fun TransactionHistoryScreen(
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             } else if (filteredTransactions.isEmpty()) {
-                EmptyState(emoji = "🔍", title = L.s("no_result"), subtitle = L.s("try_another"), modifier = Modifier.weight(1f))
+                EmptyState(icon = Icons.Default.Search, title = L.s("no_result"), subtitle = L.s("try_another"), modifier = Modifier.weight(1f))
             } else {
                 LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     grouped.forEach { (date, transactions) ->

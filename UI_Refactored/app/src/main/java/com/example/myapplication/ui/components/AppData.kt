@@ -15,38 +15,23 @@ import com.example.myapplication.ui.theme.Income
 data class CategoryInfo(
     val id: String,
     val name: String,
-    val emoji: String,
     val color: Color,
     val isExpense: Boolean = true
 )
 
 val defaultCategories = listOf(
-    CategoryInfo("1", "Ăn uống", "🍜", CatFood, true),
-    CategoryInfo("2", "Đi lại", "🚗", CatTransport, true),
-    CategoryInfo("3", "Mua sắm", "🛍️", CatShopping, true),
-    CategoryInfo("4", "Giải trí", "🎮", CatEntertain, true),
-    CategoryInfo("5", "Y tế", "🏥", CatHealth, true),
-    CategoryInfo("6", "Hóa đơn", "💡", CatElectric, true),
-    CategoryInfo("7", "Giáo dục", "📚", CatEducation, true),
-    CategoryInfo("8", "Lương", "💰", Income, false),
-    CategoryInfo("9", "Freelance", "💼", CatShopping, false),
-    CategoryInfo("10", "Đầu tư", "📈", CatInvestment, false),
-    CategoryInfo("11", "Quà tặng", "🎁", CatEntertain, false),
-    CategoryInfo("12", "Khác", "📌", CatOther, true)
-)
-
-data class SavingPreset(
-    val name: String,
-    val emoji: String
-)
-
-val savingPresets = listOf(
-    SavingPreset("mua nhà", "🏠"),
-    SavingPreset("mua xe", "🚗"),
-    SavingPreset("du lịch", "✈️"),
-    SavingPreset("khẩn cấp", "🆘"),
-    SavingPreset("đám cưới", "💍"),
-    SavingPreset("học tập", "🎓")
+    CategoryInfo("1", "Ăn uống", CatFood, true),
+    CategoryInfo("2", "Đi lại", CatTransport, true),
+    CategoryInfo("3", "Mua sắm", CatShopping, true),
+    CategoryInfo("4", "Giải trí", CatEntertain, true),
+    CategoryInfo("5", "Y tế", CatHealth, true),
+    CategoryInfo("6", "Hóa đơn", CatElectric, true),
+    CategoryInfo("7", "Giáo dục", CatEducation, true),
+    CategoryInfo("8", "Lương", Income, false),
+    CategoryInfo("9", "Freelance", CatShopping, false),
+    CategoryInfo("10", "Đầu tư", CatInvestment, false),
+    CategoryInfo("11", "Quà tặng", CatEntertain, false),
+    CategoryInfo("12", "Khác", CatOther, true)
 )
 
 fun formatAmount(amountVnd: Long, currency: String = "VND"): String {

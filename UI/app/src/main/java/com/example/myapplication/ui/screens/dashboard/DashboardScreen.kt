@@ -102,9 +102,7 @@ fun DashboardScreen(
 
             item {
                 SectionHeader(
-                    title        = L.s("recent_tx"),
-                    actionText   = L.s("see_all"),
-                    onActionClick = onNavigateToTransactions
+                    title        = L.s("recent_tx")
                 )
             }
 

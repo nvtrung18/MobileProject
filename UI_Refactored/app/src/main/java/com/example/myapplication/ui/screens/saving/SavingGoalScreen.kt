@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -31,9 +33,20 @@ import com.example.myapplication.utils.onlyDigits
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val savingPresetsData = listOf(
-    "🎓" to "Học tập", "🚗" to "Xe cộ", "🏠" to "Nhà ở",
-    "✈️" to "Du lịch", "💻" to "Công nghệ", "💒" to "Kết hôn"
+private data class PresetStyle(
+    val icon: ImageVector,
+    val label: String,
+    val iconColor: Color,
+    val iconBgColor: Color
+)
+
+private val savingPresets = listOf(
+    PresetStyle(Icons.Default.School, "Học tập", Color(0xFF3F51B5), Color(0xFFE8EAF6)),
+    PresetStyle(Icons.Default.DirectionsCar, "Xe cộ", Color(0xFF03A9F4), Color(0xFFE1F5FE)),
+    PresetStyle(Icons.Default.Home, "Nhà ở", Color(0xFF4CAF50), Color(0xFFE8F5E9)),
+    PresetStyle(Icons.Default.Flight, "Du lịch", Color(0xFF00BCD4), Color(0xFFE0F7FA)),
+    PresetStyle(Icons.Default.Devices, "Công nghệ", Color(0xFF9C27B0), Color(0xFFF3E5F5)),
+    PresetStyle(Icons.Default.Favorite, "Kết hôn", Color(0xFFE91E63), Color(0xFFFCE4EC))
 )
 
 @Composable
@@ -73,7 +86,7 @@ fun SavingGoalScreen(
             ) {
                 if (uiState.goals.isEmpty()) {
                     item {
-                        EmptyState(emoji = "🎯", title = "Chưa có mục tiêu", subtitle = "Tạo mục tiêu tiết kiệm đầu tiên")
+                        EmptyState(icon = Icons.Default.TrackChanges, title = "Chưa có mục tiêu", subtitle = "Tạo mục tiêu tiết kiệm đầu tiên")
                     }
                 } else {
                     items(uiState.goals, key = { it.id }) { goal ->
@@ -86,7 +99,7 @@ fun SavingGoalScreen(
     }
 
     if (showAddDialog) {
-        AddSavingGoalDialog(
+        AddSavingGoalBottomSheet(
             currency = currency,
             onDismiss = { showAddDialog = false },
             onConfirm = { name, target, deadline ->
@@ -110,8 +123,12 @@ private fun SavingGoalCard(goal: SavingsGoalResponse, currency: String, onClick:
                         .background(if (isCompleted) Income.copy(0.15f) else MaterialTheme.colorScheme.primary.copy(0.1f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    val emoji = categoryEmojiForName(goal.name)
-                    Text(text = emoji, fontSize = 26.sp)
+                    Icon(
+                        imageVector = savingGoalIconForName(goal.name),
+                        contentDescription = null,
+                        tint = if (isCompleted) Income else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(26.dp)
+                    )
                 }
                 Column {
                     Text(text = goal.name, style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface))
@@ -150,9 +167,67 @@ private fun SavingGoalCard(goal: SavingsGoalResponse, currency: String, onClick:
     }
 }
 
+@Composable
+private fun PresetChip(
+    preset: PresetStyle,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val chipBg = if (isSelected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val borderStroke = if (isSelected) {
+        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        null
+    }
+
+    Card(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        border = borderStroke,
+        colors = CardDefaults.cardColors(containerColor = chipBg)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(preset.iconColor.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = preset.icon,
+                    contentDescription = null,
+                    tint = preset.iconColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Text(
+                text = preset.label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddSavingGoalDialog(
+private fun AddSavingGoalBottomSheet(
     currency: String,
     onDismiss: () -> Unit,
     onConfirm: (String, Double, String) -> Unit
@@ -162,84 +237,217 @@ private fun AddSavingGoalDialog(
     var deadline     by remember { mutableStateOf(LocalDate.now().plusYears(1)) }
     var showDatePicker by remember { mutableStateOf(false) }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(16.dp)) {
-            Column(modifier = Modifier.padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(L.s("add_tx"), style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface))
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 8.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = "Thêm mục tiêu tiết kiệm",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            )
 
-                Text(L.s("category"), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    modifier = Modifier.height(100.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(savingPresetsData) { (emoji, label) ->
-                        Column(
-                            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable { name = label }.padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(emoji, fontSize = 20.sp)
-                            Text(label, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface), maxLines = 1)
-                        }
-                    }
-                }
+            Text(
+                text = "DANH MỤC",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
 
-                AppTextField(value = name, onValueChange = { name = it }, placeholder = "Tên mục tiêu", leadingIcon = Icons.Default.Flag)
-                AppTextField(value = formatMoneyInput(targetAmount), onValueChange = { targetAmount = onlyDigits(it) }, placeholder = L.s("amount"), leadingIcon = Icons.Default.AttachMoney, keyboardType = KeyboardType.Number)
-                
-                // Date Picker Trigger
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { showDatePicker = true }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                        Column {
-                            Text(L.s("date"), style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                            Text(deadline.format(DateTimeFormatter.ISO_LOCAL_DATE), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface))
-                        }
-                    }
-                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-
-                if (showDatePicker) {
-                    val dpState = rememberDatePickerState(
-                        initialSelectedDateMillis = deadline.toEpochDay() * 86_400_000L
-                    )
-                    DatePickerDialog(
-                        onDismissRequest = { showDatePicker = false },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                dpState.selectedDateMillis?.let {
-                                    deadline = LocalDate.ofEpochDay(it / 86_400_000L)
-                                }
-                                showDatePicker = false
-                            }) { Text("Chọn") }
-                        },
-                        dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(L.s("cancel")) } }
+            // Preset Grid
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val chunkedPresets = savingPresets.chunked(3)
+                chunkedPresets.forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        DatePicker(state = dpState)
+                        rowItems.forEach { preset ->
+                            PresetChip(
+                                preset = preset,
+                                isSelected = name == preset.label,
+                                onClick = { name = preset.label },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
+            }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlineButton(text = L.s("cancel"), onClick = onDismiss, modifier = Modifier.weight(1f))
-                    PrimaryButton(
-                        text = L.s("save"),
-                        onClick = {
+            Spacer(Modifier.height(4.dp))
+
+            // Tên mục tiêu Field
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    Text(
+                        text = "Tên mục tiêu",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.TrackChanges,
+                        contentDescription = null,
+                        tint = if (name.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            )
+
+            // Số tiền mục tiêu Field
+            OutlinedTextField(
+                value = formatMoneyInput(targetAmount),
+                onValueChange = { targetAmount = onlyDigits(it) },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    Text(
+                        text = "Số tiền mục tiêu",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    )
+                },
+                leadingIcon = {
+                    Box(
+                        modifier = Modifier.size(20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "đ",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = if (targetAmount.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = KeyboardType.Number
+                ),
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            )
+
+            // Ngày hạn Trigger Row
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { showDatePicker = true }
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CalendarMonth,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = "Ngày hạn: ${deadline.format(DateTimeFormatter.ISO_LOCAL_DATE)}",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                )
+            }
+
+            if (showDatePicker) {
+                val dpState = rememberDatePickerState(
+                    initialSelectedDateMillis = deadline.toEpochDay() * 86_400_000L
+                )
+                DatePickerDialog(
+                    onDismissRequest = { showDatePicker = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            dpState.selectedDateMillis?.let {
+                                deadline = LocalDate.ofEpochDay(it / 86_400_000L)
+                            }
+                            showDatePicker = false
+                        }) { Text("Chọn") }
+                    },
+                    dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(L.s("cancel")) } }
+                ) {
+                    DatePicker(state = dpState)
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Action Buttons
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Text("Hủy", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(Color(0xFF6C5CE7), Color(0xFF00CEC9))
+                            )
+                        )
+                        .clickable {
                             val amt = targetAmount.toDoubleOrNull() ?: 0.0
                             val dl = deadline.format(DateTimeFormatter.ISO_LOCAL_DATE)
-                            if (name.isNotEmpty() && amt > 0) onConfirm(name, amt, dl)
+                            if (name.isNotEmpty() && amt > 0) {
+                                onConfirm(name, amt, dl)
+                            }
                         },
-                        modifier = Modifier.weight(1f)
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Lưu",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
                     )
                 }
             }

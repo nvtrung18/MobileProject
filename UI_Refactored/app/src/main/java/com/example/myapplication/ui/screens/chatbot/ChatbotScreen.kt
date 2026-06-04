@@ -211,7 +211,12 @@ private fun ChatTopBar(onBack: () -> Unit) {
                         .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer))),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("🤖", fontSize = 20.sp)
+                    Icon(
+                        imageVector = Icons.Default.SmartToy,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
                 Column {
                     Text("AI Hỗ trợ", style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface))
@@ -283,7 +288,12 @@ private fun BotBubble(message: ChatMessage) {
                 .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer))),
             contentAlignment = Alignment.Center
         ) {
-            Text("🤖", fontSize = 16.sp)
+            Icon(
+                imageVector = Icons.Default.SmartToy,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp)
+            )
         }
         Spacer(Modifier.width(8.dp))
         Column(
@@ -349,7 +359,12 @@ private fun TransactionSuggestionCard(
                             .background(suggestion.category.color.copy(alpha = 0.15f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = suggestion.category.emoji, fontSize = 20.sp)
+                        Icon(
+                            imageVector = categoryIconForName(suggestion.category.name),
+                            contentDescription = null,
+                            tint = suggestion.category.color,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                     Column {
                         Text(suggestion.category.name, style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface))
@@ -393,7 +408,12 @@ private fun TypingIndicator() {
                 .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer))),
             contentAlignment = Alignment.Center
         ) {
-            Text("🤖", fontSize = 16.sp)
+            Icon(
+                imageVector = Icons.Default.SmartToy,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp)
+            )
         }
         Spacer(Modifier.width(8.dp))
         Box(

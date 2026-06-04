@@ -11,11 +11,13 @@ import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -83,8 +88,10 @@ fun ScannerScreen(
     val currency by settingsStore.currency.collectAsState(initial = "VND")
 
     Scaffold(
-        topBar = { AppTopBar(title = "Quét hoá đơn", onBackClick = onBack) },
-        containerColor = MaterialTheme.colorScheme.background
+        topBar = {
+            ScannerTopBar(onBackClick = onBack)
+        },
+        containerColor = Color.Black
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (val state = uiState) {
@@ -92,18 +99,176 @@ fun ScannerScreen(
                 // ── Idle: camera preview + buttons ────────────────────────────
                 is ScannerUiState.Idle -> {
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Camera preview
+                        // Camera preview viewfinder area
                         Box(
-                            modifier = Modifier.fillMaxWidth().height(320.dp)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
                                 .clip(RoundedCornerShape(20.dp))
-                                .background(Color(0xFF1A1830)),
+                                .background(Color(0xFF0F0E17)),
                             contentAlignment = Alignment.Center
                         ) {
                             if (cameraPermission.status.isGranted) {
-                                CameraPreview(imageCapture)
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    CameraPreview(imageCapture)
+                                    
+                                    // Bounded viewfinder with grid lines and corners
+                                    BoxWithConstraints(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        val w = maxWidth
+                                        val h = maxHeight
+                                        val cutoutW = w * 0.82f
+                                        val cutoutH = h * 0.72f
+
+                                        // Camera crop overlay background mask
+                                        Canvas(modifier = Modifier.fillMaxSize()) {
+                                            val wPx = size.width
+                                            val hPx = size.height
+                                            val cutoutWPx = wPx * 0.82f
+                                            val cutoutHPx = hPx * 0.72f
+                                            val leftPx = (wPx - cutoutWPx) / 2
+                                            val topPx = (hPx - cutoutHPx) / 2
+
+                                            // Draw translucent margins around the viewfinder box
+                                            drawRect(color = Color.Black.copy(alpha = 0.55f), topLeft = Offset(0f, 0f), size = Size(wPx, topPx))
+                                            drawRect(color = Color.Black.copy(alpha = 0.55f), topLeft = Offset(0f, topPx + cutoutHPx), size = Size(wPx, hPx - (topPx + cutoutHPx)))
+                                            drawRect(color = Color.Black.copy(alpha = 0.55f), topLeft = Offset(0f, topPx), size = Size(leftPx, cutoutHPx))
+                                            drawRect(color = Color.Black.copy(alpha = 0.55f), topLeft = Offset(leftPx + cutoutWPx, topPx), size = Size(wPx - (leftPx + cutoutWPx), cutoutHPx))
+                                        }
+
+                                        // Viewfinder box containing grid lines & corner brackets
+                                        Box(
+                                            modifier = Modifier
+                                                .size(width = cutoutW, height = cutoutH)
+                                        ) {
+                                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                                val wPx = size.width
+                                                val hPx = size.height
+                                                
+                                                // 1. Draw 3x3 grid lines (thin white)
+                                                val gridStroke = 0.5.dp.toPx()
+                                                val gridColor = Color.White.copy(alpha = 0.3f)
+                                                
+                                                drawLine(color = gridColor, start = Offset(wPx / 3f, 0f), end = Offset(wPx / 3f, hPx), strokeWidth = gridStroke)
+                                                drawLine(color = gridColor, start = Offset(2f * wPx / 3f, 0f), end = Offset(2f * wPx / 3f, hPx), strokeWidth = gridStroke)
+                                                drawLine(color = gridColor, start = Offset(0f, hPx / 3f), end = Offset(wPx, hPx / 3f), strokeWidth = gridStroke)
+                                                drawLine(color = gridColor, start = Offset(0f, 2f * hPx / 3f), end = Offset(wPx, 2f * hPx / 3f), strokeWidth = gridStroke)
+                                                
+                                                // 2. Draw 4 corners (cyan brackets)
+                                                val cornerLen = 22.dp.toPx()
+                                                val cornerStroke = 3.dp.toPx()
+                                                val cyanColor = Color(0xFF00CEC9)
+                                                
+                                                // Top-Left corner
+                                                drawLine(color = cyanColor, start = Offset(0f, 0f), end = Offset(cornerLen, 0f), strokeWidth = cornerStroke)
+                                                drawLine(color = cyanColor, start = Offset(0f, 0f), end = Offset(0f, cornerLen), strokeWidth = cornerStroke)
+
+                                                // Top-Right corner
+                                                drawLine(color = cyanColor, start = Offset(wPx, 0f), end = Offset(wPx - cornerLen, 0f), strokeWidth = cornerStroke)
+                                                drawLine(color = cyanColor, start = Offset(wPx, 0f), end = Offset(wPx, cornerLen), strokeWidth = cornerStroke)
+
+                                                // Bottom-Left corner
+                                                drawLine(color = cyanColor, start = Offset(0f, hPx), end = Offset(cornerLen, hPx), strokeWidth = cornerStroke)
+                                                drawLine(color = cyanColor, start = Offset(0f, hPx), end = Offset(0f, hPx - cornerLen), strokeWidth = cornerStroke)
+
+                                                // Bottom-Right corner
+                                                drawLine(color = cyanColor, start = Offset(wPx, hPx), end = Offset(wPx - cornerLen, hPx), strokeWidth = cornerStroke)
+                                                drawLine(color = cyanColor, start = Offset(wPx, hPx), end = Offset(wPx, hPx - cornerLen), strokeWidth = cornerStroke)
+                                            }
+
+                                            // Center indicator box
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.Center)
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(Color.Black.copy(alpha = 0.6f))
+                                                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.PhotoCamera,
+                                                        contentDescription = null,
+                                                        tint = Color.White.copy(alpha = 0.8f),
+                                                        modifier = Modifier.size(32.dp)
+                                                    )
+                                                    Text(
+                                                        text = "Đặt hóa đơn vào khung",
+                                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                                            color = Color.White.copy(alpha = 0.9f),
+                                                            fontWeight = FontWeight.Medium
+                                                        )
+                                                    )
+                                                }
+                                            }
+
+                                            // Scanning line animation
+                                            val infiniteTransition = rememberInfiniteTransition(label = "scanner")
+                                            val scanProgress by infiniteTransition.animateFloat(
+                                                initialValue = 0f,
+                                                targetValue = 1f,
+                                                animationSpec = infiniteRepeatable(
+                                                    animation = tween(durationMillis = 2000, easing = LinearEasing),
+                                                    repeatMode = RepeatMode.Reverse
+                                                ),
+                                                label = "scanLine"
+                                            )
+
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .clip(RoundedCornerShape(16.dp))
+                                            ) {
+                                                // Scan progress glow overlay
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(cutoutH * 0.25f)
+                                                        .offset(y = cutoutH * scanProgress - (cutoutH * 0.125f))
+                                                        .background(
+                                                            brush = Brush.verticalGradient(
+                                                                colors = listOf(
+                                                                    Color.Transparent,
+                                                                    Color(0xFF00CEC9).copy(alpha = 0.05f),
+                                                                    Color(0xFF00CEC9).copy(alpha = 0.2f),
+                                                                    Color.Transparent
+                                                                )
+                                                            )
+                                                        )
+                                                )
+
+                                                // Scanning laser line
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(2.5.dp)
+                                                        .offset(y = cutoutH * scanProgress)
+                                                        .background(
+                                                            brush = Brush.horizontalGradient(
+                                                                colors = listOf(
+                                                                    Color.Transparent,
+                                                                    Color(0xFF00CEC9),
+                                                                    Color(0xFF00CEC9),
+                                                                    Color.Transparent
+                                                                )
+                                                            )
+                                                        )
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             } else {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -124,46 +289,128 @@ fun ScannerScreen(
                             }
                         }
 
-                        // Tips
-                        AppCard(backgroundColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Text("Mẹo quét hiệu quả:", style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.primary))
-                                }
-                                listOf("Đặt hoá đơn phẳng và đủ sáng", "Đảm bảo toàn bộ hoá đơn nằm trong khung", "Giữ máy ổn định khi quét")
-                                    .forEach { tip ->
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                                            Text("•", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.primary))
-                                            Text(tip, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface))
-                                        }
-                                    }
-                            }
+                        // Guidance chip
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .border(1.dp, Color(0xFF00B894).copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                                .background(Color(0xFF00B894).copy(alpha = 0.12f))
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = Color(0xFF00B894),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Đặt phẳng, đủ sáng, giữ ổn định",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = Color(0xFF00B894),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
                         }
 
-                        Spacer(Modifier.weight(1f))
+                        // Bottom camera controllers row
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Left: Gallery button
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier
+                                    .clickable { galleryLauncher.launch("image/*") }
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF1E1E2A)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Photo,
+                                        contentDescription = "Chọn ảnh",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "Thư viện",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = Color.White.copy(alpha = 0.6f),
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                )
+                            }
 
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            PrimaryButton(
-                                text = "📷 Chụp & quét",
-                                onClick = {
-                                    if (cameraPermission.status.isGranted) {
-                                        captureAndAnalyze(context, imageCapture, photoFile) { uri, bitmap ->
-                                            selectedUri = uri
-                                            viewModel.parseReceiptImage(bitmap)
-                                        }
-                                    } else {
-                                        cameraPermission.launchPermissionRequest()
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
+                            // Center: Shutter Button
                             Box(
-                                modifier = Modifier.size(54.dp).clip(RoundedCornerShape(16.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant).clickable { galleryLauncher.launch("image/*") },
+                                modifier = Modifier
+                                    .size(76.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White)
+                                    .border(4.dp, Color(0xFF6C5CE7).copy(alpha = 0.5f), CircleShape)
+                                    .clickable {
+                                        if (cameraPermission.status.isGranted) {
+                                            captureAndAnalyze(context, imageCapture, photoFile) { uri, bitmap ->
+                                                selectedUri = uri
+                                                viewModel.parseReceiptImage(bitmap)
+                                            }
+                                        } else {
+                                            cameraPermission.launchPermissionRequest()
+                                        }
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.Photo, contentDescription = "Chọn ảnh", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                                Icon(
+                                    imageVector = Icons.Default.PhotoCamera,
+                                    contentDescription = "Chụp hình",
+                                    tint = Color(0xFF6C5CE7),
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
+
+                            // Right: Flash Toggle Button
+                            var isFlashOn by remember { mutableStateOf(false) }
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier
+                                    .clickable {
+                                        isFlashOn = !isFlashOn
+                                        imageCapture.flashMode = if (isFlashOn) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+                                    }
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF1E1E2A)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (isFlashOn) Icons.Default.FlashOn else Icons.Default.FlashOff,
+                                        contentDescription = "Bật/Tắt flash",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                Text(
+                                    text = if (isFlashOn) "Tắt flash" else "Bật flash",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = Color.White.copy(alpha = 0.6f),
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                )
                             }
                         }
                     }
@@ -206,6 +453,37 @@ fun ScannerScreen(
             }
         }
     }
+}
+
+// ── Camera preview top bar ────────────────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ScannerTopBar(onBackClick: () -> Unit) {
+    TopAppBar(
+        title = {
+            Text(
+                text = "Quét hóa đơn",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBackClick) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Trở về",
+                    tint = Color.White
+                )
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Black,
+            titleContentColor = Color.White
+        )
+    )
 }
 
 // ── Camera preview composable ─────────────────────────────────────────────────

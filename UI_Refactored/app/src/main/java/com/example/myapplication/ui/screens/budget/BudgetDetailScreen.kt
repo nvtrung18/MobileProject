@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachMoney
@@ -29,6 +30,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -57,6 +60,9 @@ import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.OutlineButton
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.components.formatAmountFull
+import com.example.myapplication.ui.components.categoryIconForName
+import com.example.myapplication.ui.components.categoryColorForName
+import com.example.myapplication.ui.components.categoryBgColorForName
 import com.example.myapplication.ui.theme.Expense
 import com.example.myapplication.utils.L
 import com.example.myapplication.utils.formatMoneyInput
@@ -109,7 +115,12 @@ fun BudgetDetailScreen(
                                 .background(MaterialTheme.colorScheme.primary.copy(0.1f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(categoryEmojiFor(budget.categoryName ?: budget.name ?: ""), fontSize = 24.sp)
+                            Icon(
+                                imageVector = categoryIconForName(budget.categoryName ?: budget.name ?: ""),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
                         Column {
                             Text(
@@ -208,25 +219,62 @@ fun BudgetDetailScreen(
                 ) {
                     items(uiState.categories) { cat ->
                         val isSelected = selectedCategoryId == cat.id
-                        Box(
+                        val themeColor = categoryColorForName(cat.name)
+                        val themeBgColor = categoryBgColorForName(cat.name)
+
+                        val chipBg = if (isSelected) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        }
+                        val borderStroke = if (isSelected) {
+                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                        } else {
+                            null
+                        }
+
+                        Card(
                             modifier = Modifier
                                 .aspectRatio(1f)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(0.1f) else MaterialTheme.colorScheme.surface)
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(0.1f),
-                                    shape = RoundedCornerShape(16.dp)
-                                )
                                 .clickable {
                                     selectedCategoryId = cat.id
                                     if (nameText.isEmpty()) nameText = cat.name
                                 },
-                            contentAlignment = Alignment.Center
+                            shape = RoundedCornerShape(16.dp),
+                            border = borderStroke,
+                            colors = CardDefaults.cardColors(containerColor = chipBg)
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(categoryEmojiFor(cat.name), fontSize = 28.sp)
-                                Text(cat.name, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(themeBgColor),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = categoryIconForName(cat.name),
+                                        contentDescription = null,
+                                        tint = themeColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = cat.name,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    ),
+                                    maxLines = 1
+                                )
                             }
                         }
                     }
@@ -311,14 +359,3 @@ private fun MonthPicker(
     }
 }
 
-private fun categoryEmojiFor(name: String) = when {
-    name.contains("Ăn", ignoreCase = true) || name.contains("Food", ignoreCase = true) -> "🍜"
-    name.contains("Nhà", ignoreCase = true) || name.contains("Home", ignoreCase = true) -> "🏠"
-    name.contains("Xe", ignoreCase = true) || name.contains("Đi lại", ignoreCase = true) || name.contains("Transport", ignoreCase = true) -> "🚗"
-    name.contains("Mua sắm", ignoreCase = true) || name.contains("Shopping", ignoreCase = true) -> "🛍️"
-    name.contains("Y tế", ignoreCase = true) || name.contains("Health", ignoreCase = true) -> "🏥"
-    name.contains("Giải trí", ignoreCase = true) || name.contains("Entertainment", ignoreCase = true) -> "🎮"
-    name.contains("Hóa đơn", ignoreCase = true) || name.contains("Bill", ignoreCase = true) || name.contains("Điện", ignoreCase = true) -> "💡"
-    name.contains("Giáo dục", ignoreCase = true) || name.contains("Education", ignoreCase = true) -> "📚"
-    else -> "💳"
-}
