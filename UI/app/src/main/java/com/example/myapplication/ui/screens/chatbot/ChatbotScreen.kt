@@ -12,10 +12,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,9 +31,7 @@ import java.util.UUID
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/chatbot/ChatbotScreen.kt
  *
- * Màn hình AI chatbot hỗ trợ chi tiêu.
- * Hỗ trợ: hỏi đáp tài chính, thêm giao dịch nhanh, hướng dẫn app
- * API: POST /api/Chatbot/extract
+ * Màn hình AI chatbot hỗ trợ chi tiêu (Mockup Aligned).
  */
 
 enum class MessageType { USER, BOT, TRANSACTION_SUGGESTION }
@@ -39,7 +41,7 @@ data class ChatMessage(
     val content: String,
     val type: MessageType,
     val transactionSuggestion: TransactionSuggestion? = null,
-    val timestamp: String = "Vừa xong"
+    val timestamp: String = "10:48"
 )
 
 data class TransactionSuggestion(
@@ -52,8 +54,22 @@ data class TransactionSuggestion(
 val welcomeMessage = ChatMessage(
     id = "welcome",
     content = "Xin chào! 👋 Mình là AI hỗ trợ tài chính của bạn. Mình có thể giúp bạn:\n• Xem thống kê chi tiêu\n• Thêm giao dịch nhanh\n• Tư vấn tài chính\n• Hướng dẫn sử dụng app",
-    type = MessageType.BOT
+    type = MessageType.BOT,
+    timestamp = "10:47"
 )
+
+// Helper extension to draw dashed border
+fun Modifier.dashedBorder(width: Dp, radius: Dp, color: Color): Modifier = this.drawBehind {
+    val stroke = Stroke(
+        width = width.toPx(),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+    )
+    drawRoundRect(
+        color = color,
+        style = stroke,
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx(), radius.toPx())
+    )
+}
 
 @Composable
 fun ChatbotScreen(
@@ -97,27 +113,28 @@ fun ChatbotScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Quick prompt chips (only show when no messages besides welcome)
-                if (messages.size == 1) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Bạn có thể hỏi mình:",
-                                style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                                modifier = Modifier.padding(start = 4.dp)
-                            )
-                            quickPrompts.chunked(2).forEach { row ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    row.forEach { prompt ->
-                                        QuickPromptChip(
-                                            text = prompt,
-                                            onClick = {
-                                                inputText = prompt
-                                                // trigger send
-                                            },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
+                // Quick prompt chips
+                item {
+                    Column(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Bạn có thể hỏi mình:",
+                            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
+                        quickPrompts.chunked(2).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { prompt ->
+                                    QuickPromptChip(
+                                        text = prompt,
+                                        onClick = {
+                                            viewModel.send(prompt)
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
                         }
@@ -129,12 +146,24 @@ fun ChatbotScreen(
                         MessageType.USER -> UserBubble(message = msg)
                         MessageType.BOT -> BotBubble(message = msg)
                         MessageType.TRANSACTION_SUGGESTION -> msg.transactionSuggestion?.let { suggestion ->
-                            TransactionSuggestionCard(
-                                suggestion = suggestion,
-                                currency = currency,
-                                onConfirm = { viewModel.confirmSuggestion(suggestion, msg.id) },
-                                onCancel  = { viewModel.dismissSuggestion(msg.id) }
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                // Split representation: bot text bubble first, then dashed suggestion card
+                                BotBubble(
+                                    message = ChatMessage(
+                                        id = msg.id + "_text",
+                                        content = "Mình đã nhận diện được giao dịch của bạn:",
+                                        type = MessageType.BOT,
+                                        timestamp = msg.timestamp
+                                    )
+                                )
+                                TransactionSuggestionCard(
+                                    suggestion = suggestion,
+                                    currency = currency,
+                                    timestamp = msg.timestamp,
+                                    onConfirm = { viewModel.confirmSuggestion(suggestion, msg.id) },
+                                    onCancel  = { viewModel.dismissSuggestion(msg.id) }
+                                )
+                            }
                         }
                     }
                 }
@@ -162,81 +191,100 @@ fun ChatbotScreen(
     }
 }
 
-private fun generateMockResponse(query: String): ChatMessage {
-    // Detect add transaction intent
-    val amountRegex = Regex("""(\d+)k?""")
-    val match = amountRegex.find(query)
-
-    return if (query.contains("ăn") || query.contains("mua") || query.contains("chi") || query.contains("k")) {
-        val amount = (match?.groupValues?.get(1)?.toLongOrNull() ?: 50) *
-                if (query.contains("k")) 1_000 else 1
-        ChatMessage(
-            id = UUID.randomUUID().toString(),
-            content = "Giao dịch được đề xuất",
-            type = MessageType.TRANSACTION_SUGGESTION,
-            transactionSuggestion = TransactionSuggestion(
-                category = defaultCategories[0],
-                amount = if (amount < 1000) amount * 1000 else amount,
-                note = query
-            )
-        )
-    } else if (query.contains("tháng") || query.contains("hôm nay") || query.contains("chi tiêu")) {
-        ChatMessage(
-            id = UUID.randomUUID().toString(),
-            content = "📊 **Tháng này bạn đã chi tiêu:**\n• Ăn uống: 500,000đ\n• Đi lại: 200,000đ\n• Mua sắm: 300,000đ\n\n**Tổng chi: 1,000,000đ**\n\nBạn đang chi tiêu hợp lý 👍",
-            type = MessageType.BOT
-        )
-    } else {
-        ChatMessage(
-            id = UUID.randomUUID().toString(),
-            content = "Mình chưa hiểu yêu cầu của bạn. Bạn có thể thử:\n• 'Ăn trưa 50k'\n• 'Tháng này tôi chi bao nhiêu?'\n• 'Gợi ý tiết kiệm'",
-            type = MessageType.BOT
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatTopBar(onBack: () -> Unit) {
-    TopAppBar(
-        title = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer))),
-                    contentAlignment = Alignment.Center
+    val headerGradient = Brush.horizontalGradient(
+        colors = listOf(Color(0xFF8F94FB), Color(0xFF43C6AC))
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(headerGradient)
+    ) {
+        TopAppBar(
+            title = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("🤖", fontSize = 20.sp)
-                }
-                Column {
-                    Text("AI Hỗ trợ", style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Income))
-                        Text("Đang hoạt động", style = MaterialTheme.typography.labelSmall.copy(color = Income))
+                        Icon(
+                            imageVector = Icons.Default.SmartToy,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Column {
+                        Text(
+                            "AI Hỗ trợ",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF00FFCC))
+                            )
+                            Text(
+                                "Đang hoạt động",
+                                style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.8f))
+                            )
+                        }
                     }
                 }
+            },
+            navigationIcon = {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.2f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Đóng",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+            actions = {
+                IconButton(
+                    onClick = {},
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.2f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Default.Close, contentDescription = "Đóng", tint = MaterialTheme.colorScheme.onSurface)
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-        actions = {
-            IconButton(onClick = {}) {
-                Icon(Icons.Default.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    )
+        )
+    }
 }
 
 @Composable
@@ -253,18 +301,29 @@ private fun UserBubble(message: ChatMessage) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(Color(0xFF8F94FB))
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Text(
                     text = message.content,
-                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onPrimary)
+                    style = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
                 )
             }
-            Text(
-                text = message.timestamp,
-                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = message.timestamp,
+                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                )
+                Icon(
+                    imageVector = Icons.Default.DoneAll,
+                    contentDescription = null,
+                    tint = Color(0xFF43C6AC),
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
@@ -280,10 +339,15 @@ private fun BotBubble(message: ChatMessage) {
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer))),
+                .background(Color(0xFF5390F5)),
             contentAlignment = Alignment.Center
         ) {
-            Text("🤖", fontSize = 16.sp)
+            Icon(
+                imageVector = Icons.Default.SmartToy,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp)
+            )
         }
         Spacer(Modifier.width(8.dp))
         Column(
@@ -314,67 +378,108 @@ private fun BotBubble(message: ChatMessage) {
 private fun TransactionSuggestionCard(
     suggestion: TransactionSuggestion,
     currency: String,
+    timestamp: String,
     onConfirm: () -> Unit,
     onCancel: () -> Unit
 ) {
-    Spacer(Modifier.width(40.dp))
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-        Spacer(Modifier.width(40.dp))
-        val isIncome = suggestion.type.equals("INCOME", ignoreCase = true)
-        val amountColor = if (isIncome) Income else Expense
-        val amountPrefix = if (isIncome) "+" else "-"
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Start,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF5390F5)),
+            contentAlignment = Alignment.Center
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Icon(
+                imageVector = Icons.Default.SmartToy,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .dashedBorder(1.5.dp, 16.dp, Color(0xFF43C6AC))
+                    .padding(1.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Text(
-                    text = "Giao dịch được đề xuất",
-                    style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.primary)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(suggestion.category.color.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = suggestion.category.emoji, fontSize = 20.sp)
-                    }
-                    Column {
-                        Text(suggestion.category.name, style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface))
-                        Text(suggestion.note, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    }
-                    Spacer(Modifier.weight(1f))
                     Text(
-                        text = "$amountPrefix${formatAmountFull(suggestion.amount, currency)}",
-                        style = MaterialTheme.typography.titleSmall.copy(color = amountColor, fontWeight = FontWeight.Bold)
+                        text = "ĐỀ XUẤT GIAO DỊCH",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold
+                        )
                     )
-                }
+                    
+                    Text(
+                        text = "${suggestion.note} · ${suggestion.category.name}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    )
+                    
+                    Text(
+                        text = "${formatAmountFull(suggestion.amount, currency)} đ",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            color = Color(0xFF8F94FB),
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onConfirm,
-                        modifier = Modifier.weight(1f).height(40.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Thêm giao dịch", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onPrimary))
+                        Button(
+                            onClick = onConfirm,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8F94FB))
+                        ) {
+                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.White)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Đồng ý", style = MaterialTheme.typography.labelMedium.copy(color = Color.White))
+                        }
+
+                        OutlinedButton(
+                            onClick = onCancel,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE17055)),
+                            border = BorderStroke(1.5.dp, Color(0xFFE17055))
+                        ) {
+                            Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFE17055))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Từ chối", style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFFE17055)))
+                        }
                     }
                 }
             }
+            Text(
+                text = timestamp,
+                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                modifier = Modifier.padding(start = 4.dp)
+            )
         }
     }
 }
@@ -390,10 +495,15 @@ private fun TypingIndicator() {
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer))),
+                .background(Color(0xFF5390F5)),
             contentAlignment = Alignment.Center
         ) {
-            Text("🤖", fontSize = 16.sp)
+            Icon(
+                imageVector = Icons.Default.SmartToy,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp)
+            )
         }
         Spacer(Modifier.width(8.dp))
         Box(
@@ -404,7 +514,7 @@ private fun TypingIndicator() {
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(3) { i ->
+                repeat(3) {
                     Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)))
                 }
             }
@@ -419,15 +529,16 @@ private fun ChatInputBar(
     onSend: () -> Unit
 ) {
     Surface(
-        shadowElevation = 8.dp,
+        tonalElevation = 8.dp,
         color = MaterialTheme.colorScheme.surface
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedTextField(
                 value = text,
@@ -435,28 +546,33 @@ private fun ChatInputBar(
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Nhập tin nhắn...", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
                 maxLines = 4,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedContainerColor = Color(0xFFEDEBF6),
+                    unfocusedContainerColor = Color(0xFFEDEBF6),
                     cursorColor = MaterialTheme.colorScheme.primary
                 )
             )
+            
+            val sendGradient = Brush.horizontalGradient(
+                colors = listOf(Color(0xFF8F94FB), Color(0xFF43C6AC))
+            )
+            
             Box(
                 modifier = Modifier
-                    .size(50.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(if (text.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                    .background(if (text.isNotEmpty()) sendGradient else Brush.horizontalGradient(listOf(Color(0xFFCECCE8), Color(0xFFCECCE8))))
                     .clickable(enabled = text.isNotEmpty(), onClick = onSend),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Send,
                     contentDescription = "Gửi",
-                    tint = if (text.isNotEmpty()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -471,17 +587,18 @@ private fun QuickPromptChip(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        contentAlignment = Alignment.CenterStart
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-            maxLines = 2
+            maxLines = 2,
+            textAlign = TextAlign.Center
         )
     }
 }
