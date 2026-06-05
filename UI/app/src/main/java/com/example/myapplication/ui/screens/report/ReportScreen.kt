@@ -1,5 +1,6 @@
 package com.example.myapplication.ui.screens.report
 
+import android.graphics.Paint
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -8,11 +9,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import kotlin.math.pow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -24,18 +30,22 @@ import com.example.myapplication.ui.components.*
 import com.example.myapplication.ui.theme.*
 import com.example.myapplication.utils.L
 
-/**
- * Report screen — fixed logic:
- *  - Cancels in-flight load when period changes (via Job in ViewModel)
- *  - Trend chart shows both income & expense bars side-by-side
- *  - Week trend matches by date prefix (handles ISO datetime strings)
- *  - Month buckets have correct labels (e.g. "1-5", "6-10")
- *  - Year view uses monthly summary endpoint for totals & trend
- *  - Category section shows empty state per-period (uses the filtered breakdown)
- *  - Balance status label uses L.s() (no hardcoded strings)
- *
- * API: GET /api/Transactions/GetAll | GET /api/Reports/exportexcel | GET /api/Reports/export-pdf
- */
+enum class ChartType { BAR, LINE }
+
+fun categoryIconForName(name: String?): ImageVector = when {
+    name == null -> Icons.Default.Payment
+    name.contains("Ăn") || name.contains("Food") -> Icons.Default.Restaurant
+    name.contains("Đi lại") || name.contains("Transport") || name.contains("Xe") -> Icons.Default.DirectionsCar
+    name.contains("Mua sắm") || name.contains("Shopping") -> Icons.Default.ShoppingBag
+    name.contains("Lương") || name.contains("Salary") || name.contains("Thu nhập") -> Icons.Default.AttachMoney
+    name.contains("Hóa đơn") || name.contains("Bill") || name.contains("Điện") -> Icons.Default.ReceiptLong
+    name.contains("Y tế") || name.contains("Health") || name.contains("Medical") -> Icons.Default.MedicalServices
+    name.contains("Giải trí") || name.contains("Game") || name.contains("Entertain") -> Icons.Default.SportsEsports
+    name.contains("Giáo dục") || name.contains("Education") || name.contains("Học") -> Icons.Default.School
+    name.contains("Du lịch") || name.contains("Travel") || name.contains("Lịch") -> Icons.Default.Flight
+    name.contains("Cưới") || name.contains("Wed") || name.contains("Hôn") -> Icons.Default.CardGiftcard
+    else -> Icons.Default.Category
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,34 +55,19 @@ fun ReportScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showExportDialog by remember { mutableStateOf(false) }
+    var chartType by remember { mutableStateOf(ChartType.BAR) }
 
     val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
     val currency by settingsStore.currency.collectAsState(initial = "VND")
 
-    val periods = listOf(L.s("week"), L.s("month"), L.s("year"))
+    val periods = listOf("Tuần", "Tháng", "Năm")
 
     Scaffold(
         topBar = {
-            AppTopBar(
-                title = L.s("reports"),
-                onBackClick = onBack,
-                actions = {
-                    // Refresh button
-                    IconButton(onClick = { viewModel.refresh() }) {
-                        Icon(
-                            Icons.Default.Refresh,
-                            contentDescription = L.s("refresh"),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = { showExportDialog = true }) {
-                        Icon(
-                            Icons.Default.FileDownload,
-                            contentDescription = L.s("export"),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
+            ReportTopBar(
+                onBack = onBack,
+                onRefresh = { viewModel.refresh() },
+                onExport = { showExportDialog = true }
             )
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -84,15 +79,14 @@ fun ReportScreen(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
-            // ── Error banner ─────────────────────────────────────────────────
+            // Error banner
             if (uiState.error != null) {
                 item {
                     ErrorBanner(message = uiState.error!!, onRetry = { viewModel.refresh() })
                 }
             }
 
-            // ── Period selector ───────────────────────────────────────────────
+            // Period selector
             item {
                 PeriodSelector(
                     periods        = periods,
@@ -101,21 +95,23 @@ fun ReportScreen(
                 )
             }
 
-            // ── Summary cards ─────────────────────────────────────────────────
+            // Summary cards
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SummaryCard(
-                        label    = L.s("income"),
+                        label    = "Thu nhập",
                         amount   = uiState.totalIncome.toLong(),
                         color    = Income,
+                        bgColor  = Color(0xFFE0F5F0),
                         icon     = Icons.Default.TrendingUp,
                         currency = currency,
                         modifier = Modifier.weight(1f)
                     )
                     SummaryCard(
-                        label    = L.s("expense"),
+                        label    = "Chi tiêu",
                         amount   = uiState.totalExpense.toLong(),
                         color    = Expense,
+                        bgColor  = Color(0xFFFDF0ED),
                         icon     = Icons.Default.TrendingDown,
                         currency = currency,
                         modifier = Modifier.weight(1f)
@@ -123,7 +119,7 @@ fun ReportScreen(
                 }
             }
 
-            // ── Balance ───────────────────────────────────────────────────────
+            // Balance
             item {
                 BalanceCard(
                     balance  = uiState.balance,
@@ -131,7 +127,7 @@ fun ReportScreen(
                 )
             }
 
-            // ── Trend chart ───────────────────────────────────────────────────
+            // Trend chart
             item {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -141,14 +137,13 @@ fun ReportScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                L.s("trend"),
-                                style = MaterialTheme.typography.titleMedium
+                                "Xu hướng chi tiêu",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
-                            // Legend
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                LegendDot(color = Income,  label = L.s("income"))
-                                LegendDot(color = Expense, label = L.s("expense"))
-                            }
+                            ChartTypeToggle(
+                                selectedType = chartType,
+                                onTypeSelect = { chartType = it }
+                            )
                         }
 
                         if (uiState.isLoading) {
@@ -156,19 +151,33 @@ fun ReportScreen(
                         } else if (uiState.trendPoints.isEmpty()) {
                             EmptyChart()
                         } else {
-                            TrendBarChart(points = uiState.trendPoints)
+                            CoordinateTrendChart(
+                                points = uiState.trendPoints,
+                                chartType = chartType
+                            )
+                        }
+
+                        // Legend dots
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            LegendDot(color = Income,  label = "Thu nhập")
+                            Spacer(Modifier.width(16.dp))
+                            LegendDot(color = Color(0xFF8F94FB), label = "Chi tiêu")
                         }
                     }
                 }
             }
 
-            // ── Category breakdown ────────────────────────────────────────────
+            // Category breakdown
             item {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text(
-                            L.s("category"),
-                            style = MaterialTheme.typography.titleMedium
+                            "Danh mục",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         when {
                             uiState.isLoading -> {
@@ -188,7 +197,7 @@ fun ReportScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        L.s("no_data"),
+                                        "Không có dữ liệu",
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -235,7 +244,81 @@ fun ReportScreen(
     }
 }
 
-// ── Sub-components ─────────────────────────────────────────────────────────────
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReportTopBar(
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onExport: () -> Unit
+) {
+    val headerGradient = Brush.horizontalGradient(
+        colors = listOf(Color(0xFF8F94FB), Color(0xFF43C6AC))
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(headerGradient)
+    ) {
+        TopAppBar(
+            title = {
+                Text(
+                    text = "Báo cáo",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            },
+            navigationIcon = {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.2f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White
+                    )
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+            actions = {
+                IconButton(
+                    onClick = onRefresh,
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.2f))
+                ) {
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = "Refresh",
+                        tint = Color.White
+                    )
+                }
+                IconButton(
+                    onClick = onExport,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.2f))
+                ) {
+                    Icon(
+                        Icons.Default.FileDownload,
+                        contentDescription = "Export",
+                        tint = Color.White
+                    )
+                }
+            }
+        )
+    }
+}
 
 @Composable
 private fun PeriodSelector(
@@ -244,28 +327,26 @@ private fun PeriodSelector(
     onSelect: (Int) -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(4.dp)
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         periods.forEachIndexed { index, period ->
             val selected = selectedIndex == index
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (selected) Color(0xFF8F94FB) else Color(0xFFEDEBF6))
                     .clickable { onSelect(index) }
-                    .padding(vertical = 10.dp),
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text  = period,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        color = if (selected) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (selected) Color.White
+                                else Color(0xFF8C8AAA),
+                        fontWeight = FontWeight.Bold
                     )
                 )
             }
@@ -278,14 +359,16 @@ private fun SummaryCard(
     label: String,
     amount: Long,
     color: Color,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    bgColor: Color,
+    icon: ImageVector,
     currency: String,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(color.copy(alpha = 0.1f))
+            .background(bgColor)
+            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
             .padding(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -319,13 +402,13 @@ private fun SummaryCard(
 private fun BalanceCard(balance: Double, currency: String) {
     val positive = balance >= 0
     val color    = if (positive) Income else Expense
-    val statusText = if (positive) L.s("balance_good") else L.s("balance_low")
+    val statusText = if (positive) "Khá" else "Thấp"
+    val statusIcon = if (positive) "➚" else "➘"
 
-    // Use a solid background and subtle border instead of shadow to avoid "black border" look
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape    = RoundedCornerShape(20.dp),
-        color    = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        color    = MaterialTheme.colorScheme.surface,
         border   = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
     ) {
         Row(
@@ -335,7 +418,7 @@ private fun BalanceCard(balance: Double, currency: String) {
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    L.s("final_balance"),
+                    "Số dư cuối kỳ",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -352,12 +435,13 @@ private fun BalanceCard(balance: Double, currency: String) {
             }
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(color.copy(0.12f))
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(1.dp, color, RoundedCornerShape(16.dp))
+                    .background(color.copy(0.08f))
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text  = statusText,
+                    text  = "$statusIcon $statusText",
                     style = MaterialTheme.typography.labelSmall.copy(
                         color      = color,
                         fontWeight = FontWeight.Bold
@@ -368,62 +452,213 @@ private fun BalanceCard(balance: Double, currency: String) {
     }
 }
 
-/** Dual-bar (income + expense) trend chart. */
 @Composable
-private fun TrendBarChart(points: List<TrendPoint>) {
-    val barWidth   = if (points.size > 10) 8.dp else 14.dp
-    val barSpacing = 2.dp
-
+private fun ChartTypeToggle(
+    selectedType: ChartType,
+    onTypeSelect: (ChartType) -> Unit
+) {
     Row(
-        modifier              = Modifier
-            .fillMaxWidth()
-            .height(160.dp)
-            .padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment     = Alignment.Bottom
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFFEDEBF6))
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        points.forEach { point ->
-            Column(
-                modifier              = Modifier.weight(1f).fillMaxHeight(),
-                horizontalAlignment   = Alignment.CenterHorizontally,
-                verticalArrangement   = Arrangement.Bottom
-            ) {
-                // Income + Expense bars side-by-side
-                Row(
-                    modifier              = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(barSpacing),
-                    verticalAlignment     = Alignment.Bottom
-                ) {
-                    // Use a cube-root scale (pow 1/3) for normalization so tiny values 
-                    // are boosted significantly while maintaining relative order.
-                    val normalizedInc = point.normalizedIncome.toDouble().pow(1.0/3.0).toFloat()
-                    val incomeHeight = normalizedInc.coerceAtLeast(0.12f)
-                    Box(
-                        modifier = Modifier
-                            .width(barWidth)
-                            .fillMaxHeight(incomeHeight)
-                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                            .background(Income.copy(alpha = 0.85f))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (selectedType == ChartType.BAR) Color(0xFF8F94FB) else Color.Transparent)
+                .clickable { onTypeSelect(ChartType.BAR) }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Cột",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = if (selectedType == ChartType.BAR) Color.White else Color(0xFF8C8AAA),
+                    fontWeight = FontWeight.Bold
+                )
+            )
+        }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (selectedType == ChartType.LINE) Color(0xFF8F94FB) else Color.Transparent)
+                .clickable { onTypeSelect(ChartType.LINE) }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Đường",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = if (selectedType == ChartType.LINE) Color.White else Color(0xFF8C8AAA),
+                    fontWeight = FontWeight.Bold
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun CoordinateTrendChart(points: List<TrendPoint>, chartType: ChartType) {
+    val density = LocalDensity.current
+    
+    // Find the max value to scale Y axis
+    val maxVal = points.maxOfOrNull { maxOf(it.income, it.expense) }?.toDouble() ?: 0.0
+    val chartMax = if (maxVal > 0) maxVal else 120000.0
+
+    fun formatYAxisLabel(value: Double): String {
+        return when {
+            value >= 1_000_000 -> "${(value / 1_000_000).toInt()}M"
+            value >= 1_000 -> "${(value / 1_000).toInt()}k"
+            else -> value.toInt().toString()
+        }
+    }
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(170.dp)
+            .padding(top = 10.dp)
+    ) {
+        val canvasW = size.width
+        val canvasH = size.height
+
+        val paddingLeft = 45.dp.toPx()
+        val paddingBottom = 22.dp.toPx()
+        val paddingTop = 10.dp.toPx()
+        val paddingRight = 10.dp.toPx()
+
+        val chartW = canvasW - paddingLeft - paddingRight
+        val chartH = canvasH - paddingTop - paddingBottom
+        val bottomY = canvasH - paddingBottom
+
+        // Draw horizontal grid lines (4 intervals)
+        val strokeEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+        val gridColor = Color.LightGray.copy(alpha = 0.35f)
+        val gridStroke = 1.dp.toPx()
+
+        for (i in 0..4) {
+            val ratio = i / 4f
+            val y = bottomY - (chartH * ratio)
+            
+            // Draw grid line
+            drawLine(
+                color = gridColor,
+                start = androidx.compose.ui.geometry.Offset(paddingLeft, y),
+                end = androidx.compose.ui.geometry.Offset(canvasW - paddingRight, y),
+                strokeWidth = gridStroke,
+                pathEffect = strokeEffect
+            )
+
+            // Draw Y-axis label text
+            val labelVal = chartMax * ratio
+            val textPaint = Paint().apply {
+                color = android.graphics.Color.parseColor("#8C8AAA")
+                textSize = 9.dp.toPx()
+                textAlign = Paint.Align.LEFT
+            }
+            drawContext.canvas.nativeCanvas.drawText(
+                formatYAxisLabel(labelVal),
+                8.dp.toPx(),
+                y + 3.dp.toPx(),
+                textPaint
+            )
+        }
+
+        // Draw vertical grid lines & X-axis date labels
+        val count = points.size
+        if (count > 0) {
+            val stepX = chartW / (count - 1).coerceAtLeast(1)
+            points.forEachIndexed { index, p ->
+                val x = paddingLeft + index * stepX
+                
+                // Vertical grid line
+                drawLine(
+                    color = gridColor,
+                    start = androidx.compose.ui.geometry.Offset(x, paddingTop),
+                    end = androidx.compose.ui.geometry.Offset(x, bottomY),
+                    strokeWidth = gridStroke,
+                    pathEffect = strokeEffect
+                )
+
+                // Date Label on X-axis
+                val textPaint = Paint().apply {
+                    color = android.graphics.Color.parseColor("#8C8AAA")
+                    textSize = 8.5.dp.toPx()
+                    textAlign = Paint.Align.CENTER
+                }
+                drawContext.canvas.nativeCanvas.drawText(
+                    p.label,
+                    x,
+                    canvasH - 3.dp.toPx(),
+                    textPaint
+                )
+            }
+
+            // Draw Chart Data
+            if (chartType == ChartType.BAR) {
+                // Side-by-side columns
+                val colSpacing = 2.dp.toPx()
+                val barW = (stepX * 0.45f - colSpacing) / 2
+                points.forEachIndexed { index, p ->
+                    val xCenter = paddingLeft + index * stepX
+
+                    // Income Column (Green)
+                    val incHeight = (chartH * (p.income / chartMax)).toFloat().coerceAtLeast(2.dp.toPx())
+                    val incLeft = xCenter - barW - colSpacing / 2
+                    val incTop = bottomY - incHeight
+                    drawRoundRect(
+                        color = Income,
+                        topLeft = androidx.compose.ui.geometry.Offset(incLeft, incTop),
+                        size = androidx.compose.ui.geometry.Size(barW, incHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx(), 2.dp.toPx())
                     )
-                    
-                    val normalizedExp = point.normalizedExpense.toDouble().pow(1.0/3.0).toFloat()
-                    val expenseHeight = normalizedExp.coerceAtLeast(0.12f)
-                    Box(
-                        modifier = Modifier
-                            .width(barWidth)
-                            .fillMaxHeight(expenseHeight)
-                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                            .background(Expense.copy(alpha = 0.85f))
+
+                    // Expense Column (Purple/Blue)
+                    val expHeight = (chartH * (p.expense / chartMax)).toFloat().coerceAtLeast(2.dp.toPx())
+                    val expLeft = xCenter + colSpacing / 2
+                    val expTop = bottomY - expHeight
+                    drawRoundRect(
+                        color = Color(0xFF8F94FB),
+                        topLeft = androidx.compose.ui.geometry.Offset(expLeft, expTop),
+                        size = androidx.compose.ui.geometry.Size(barW, expHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx(), 2.dp.toPx())
                     )
                 }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text  = point.label,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 9.sp,
-                        color    = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 1
+            } else {
+                // Curved or smooth line paths
+                val incomePath = androidx.compose.ui.graphics.Path()
+                val expensePath = androidx.compose.ui.graphics.Path()
+
+                points.forEachIndexed { index, p ->
+                    val x = paddingLeft + index * stepX
+                    val incY = bottomY - (chartH * (p.income / chartMax)).toFloat()
+                    val expY = bottomY - (chartH * (p.expense / chartMax)).toFloat()
+
+                    if (index == 0) {
+                        incomePath.moveTo(x, incY)
+                        expensePath.moveTo(x, expY)
+                    } else {
+                        incomePath.lineTo(x, incY)
+                        expensePath.lineTo(x, expY)
+                    }
+
+                    // Draw dot anchors
+                    drawCircle(color = Income, radius = 3.5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(x, incY))
+                    drawCircle(color = Color(0xFF8F94FB), radius = 3.5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(x, expY))
+                }
+
+                // Stroke Paths
+                drawPath(
+                    path = incomePath,
+                    color = Income,
+                    style = Stroke(width = 2.5.dp.toPx())
+                )
+                drawPath(
+                    path = expensePath,
+                    color = Color(0xFF8F94FB),
+                    style = Stroke(width = 2.5.dp.toPx())
                 )
             }
         }
@@ -439,7 +674,7 @@ private fun LegendDot(color: Color, label: String) {
         Box(
             Modifier
                 .size(8.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .clip(CircleShape)
                 .background(color)
         )
         Text(
@@ -471,7 +706,7 @@ private fun EmptyChart() {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            L.s("no_data"),
+            "Không có dữ liệu",
             style = MaterialTheme.typography.bodySmall.copy(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -498,8 +733,30 @@ private fun ErrorBanner(message: String, onRetry: () -> Unit) {
             overflow = TextOverflow.Ellipsis
         )
         TextButton(onClick = onRetry) {
-            Text(L.s("retry"), color = Expense, style = MaterialTheme.typography.labelMedium)
+            Text("Thử lại", color = Expense, style = MaterialTheme.typography.labelMedium)
         }
+    }
+}
+
+@Composable
+private fun GradientProgressBar(percentage: Float) {
+    val progressBrush = Brush.horizontalGradient(
+        colors = listOf(Color(0xFF8F94FB), Color(0xFF00CEC9))
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(8.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(Color(0xFFEDEBF6))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(percentage.coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(4.dp))
+                .background(progressBrush)
+        )
     }
 }
 
@@ -510,7 +767,19 @@ private fun CategoryBreakdownRow(
     percentage: Float,
     currency: String
 ) {
-    val emoji = categoryEmoji(name)
+    val icon = categoryIconForName(name)
+    val containerColor = when {
+        name.contains("Ăn") || name.contains("Food") -> Color(0xFFFFEDE5)
+        name.contains("Đi lại") || name.contains("Transport") -> Color(0xFFE0F5F0)
+        name.contains("Mua sắm") || name.contains("Shopping") -> Color(0xFFEDE9FF)
+        else -> Color(0xFFF3F2FA)
+    }
+    val iconColor = when {
+        name.contains("Ăn") || name.contains("Food") -> Color(0xFFFD7B4A)
+        name.contains("Đi lại") || name.contains("Transport") -> Color(0xFF00B894)
+        name.contains("Mua sắm") || name.contains("Shopping") -> Color(0xFF6C5CE7)
+        else -> Color(0xFF8C8AAA)
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -523,7 +792,15 @@ private fun CategoryBreakdownRow(
                 verticalAlignment     = Alignment.CenterVertically,
                 modifier              = Modifier.weight(1f)
             ) {
-                Text(emoji, fontSize = 18.sp)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(containerColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(18.dp))
+                }
                 Text(
                     text     = L.translateCategory(name),
                     style    = MaterialTheme.typography.bodyMedium.copy(
@@ -544,61 +821,15 @@ private fun CategoryBreakdownRow(
                     )
                 )
                 Text(
-                    text  = if (L.isVi()) "${(percentage * 100).toInt()}% tổng chi" else "${(percentage * 100).toInt()}% of total",
+                    text  = "${(percentage * 100).toInt()}%",
                     style = MaterialTheme.typography.labelSmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
             }
         }
-        LinearProgressIndicator(
-            progress    = { percentage.coerceIn(0f, 1f) },
-            modifier    = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
-            color       = MaterialTheme.colorScheme.primary,
-            trackColor  = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-        )
+        GradientProgressBar(percentage = percentage)
     }
-}
-
-/** Map category name to emoji — centralised for easy extension. */
-private fun categoryEmoji(name: String): String = when {
-    name.contains("Ăn", ignoreCase = true)        ||
-    name.contains("Food", ignoreCase = true)       ||
-    name.contains("Đồ ăn", ignoreCase = true)      -> "🍜"
-
-    name.contains("Đi lại", ignoreCase = true)     ||
-    name.contains("Transport", ignoreCase = true)   ||
-    name.contains("Xe", ignoreCase = true)          -> "🚗"
-
-    name.contains("Mua sắm", ignoreCase = true)    ||
-    name.contains("Shopping", ignoreCase = true)    -> "🛍️"
-
-    name.contains("Y tế", ignoreCase = true)        ||
-    name.contains("Health", ignoreCase = true)      ||
-    name.contains("Thuốc", ignoreCase = true)       -> "💊"
-
-    name.contains("Giải trí", ignoreCase = true)   ||
-    name.contains("Entertain", ignoreCase = true)   -> "🎮"
-
-    name.contains("Giáo dục", ignoreCase = true)   ||
-    name.contains("Education", ignoreCase = true)   -> "📚"
-
-    name.contains("Nhà", ignoreCase = true)         ||
-    name.contains("Home", ignoreCase = true)        ||
-    name.contains("Tiền thuê", ignoreCase = true)   -> "🏠"
-
-    name.contains("Lương", ignoreCase = true)       ||
-    name.contains("Salary", ignoreCase = true)      ||
-    name.contains("Income", ignoreCase = true)      -> "💰"
-
-    name.contains("Điện", ignoreCase = true)        ||
-    name.contains("Nước", ignoreCase = true)        ||
-    name.contains("Utility", ignoreCase = true)     -> "💡"
-
-    else -> "📌"
 }
 
 // ── Export dialog ─────────────────────────────────────────────────────────────
@@ -612,28 +843,27 @@ private fun ExportDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(L.s("export"), style = MaterialTheme.typography.headlineSmall)
+            Text("Xuất dữ liệu", style = MaterialTheme.typography.headlineSmall)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    if (L.isVi()) "Chọn định dạng file bạn muốn xuất:"
-                    else          "Choose a format to export:",
+                    "Chọn định dạng file bạn muốn xuất:",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
                 ExportOption(
                     emoji    = "📊",
-                    label    = if (L.isVi()) "Xuất file Excel (.xlsx)" else "Export Excel (.xlsx)",
-                    subtitle = if (L.isVi()) "Dữ liệu dạng bảng, dễ chỉnh sửa" else "Table format, easy to edit",
+                    label    = "Xuất file Excel (.xlsx)",
+                    subtitle = "Dữ liệu dạng bảng, dễ chỉnh sửa",
                     color    = Income,
                     onClick  = onExportExcel
                 )
                 ExportOption(
                     emoji    = "📄",
-                    label    = if (L.isVi()) "Xuất file PDF" else "Export PDF",
-                    subtitle = if (L.isVi()) "Báo cáo hoàn chỉnh, dùng để in" else "Complete report, ready to print",
+                    label    = "Xuất file PDF",
+                    subtitle = "Báo cáo hoàn chỉnh, dùng để in",
                     color    = Expense,
                     onClick  = onExportPDF
                 )
@@ -641,7 +871,7 @@ private fun ExportDialog(
         },
         confirmButton  = {},
         dismissButton  = {
-            TextButton(onClick = onDismiss) { Text(L.s("cancel")) }
+            TextButton(onClick = onDismiss) { Text("Hủy") }
         },
         shape          = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surface
