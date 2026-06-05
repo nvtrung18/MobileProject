@@ -1,5 +1,6 @@
-package com.example.myapplication.ui.screens.settings
+package com.example.ui_emoney.ui.screens.settings
 
+import android.app.Activity
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
@@ -15,8 +16,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.components.*
@@ -87,7 +88,7 @@ fun SettingsScreen(
                         text = if (userName.isNotEmpty()) userName.first().toString() else "U",
                         style = MaterialTheme.typography.displaySmall.copy(
                             color = Color.White,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                            fontWeight = FontWeight.Bold
                         )
                     )
                 }
@@ -218,7 +219,7 @@ fun SettingsScreen(
                 viewModel.setLanguage(it)
                 showLangDialog = false
                 // Recreate activity to apply locale immediately
-                (context as? android.app.Activity)?.recreate()
+                (context as? Activity)?.recreate()
             },
             onDismiss = { showLangDialog = false }
         )
@@ -302,7 +303,7 @@ fun SettingsScreen(
             text = { Text("Bạn có chắc muốn đăng xuất không?", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) },
             confirmButton = {
                 TextButton(onClick = { showLogoutDialog = false; viewModel.logout() }) {
-                    Text("Đăng xuất", color = Expense, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Text("Đăng xuất", color = Expense, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {

@@ -3,9 +3,9 @@ package com.example.ui_emoney.ui.screens.dashboard
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.myapplication.data.AppDependencies
-import com.example.myapplication.data.network.model.DashboardResponse
-import com.example.myapplication.data.network.model.TransactionResponse
+import com.example.ui_emoney.data.AppDependencies
+import com.example.ui_emoney.data.network.model.DashboardResponse
+import com.example.ui_emoney.data.network.model.TransactionResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch

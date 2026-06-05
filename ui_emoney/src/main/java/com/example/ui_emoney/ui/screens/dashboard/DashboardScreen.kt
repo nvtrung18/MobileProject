@@ -29,10 +29,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myapplication.data.network.model.TransactionResponse
-import com.example.myapplication.ui.components.*
-import com.example.myapplication.ui.theme.*
-import com.example.myapplication.utils.L
+import com.example.ui_emoney.data.network.model.TransactionResponse
+import com.example.ui_emoney.ui.components.*
+import com.example.ui_emoney.ui.theme.*
+import com.example.ui_emoney.utils.L
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -62,7 +62,7 @@ fun DashboardScreen(
     }
 
     // Get currency setting
-    val settingsStore = remember { com.example.myapplication.data.AppDependencies.getSettingsStore() }
+    val settingsStore = remember { com.example.ui_emoney.data.AppDependencies.getSettingsStore() }
     val currency by settingsStore.currency.collectAsState(initial = "VND")
 
     val balance      = dashboard?.totalBalance?.toLong() ?: 0L
@@ -451,7 +451,7 @@ private fun QuickActionsRow(
     ) {
         QuickActionCardNew(
             title = "Ngân sách",
-            description = "Kiểm soát chi tiêu tháng này",
+            description = "Kiểm soát chi tiêu hằng ngày",
             actionText = "Xem ngay",
             icon = Icons.Default.AccountBalanceWallet,
             iconBgColor = Color(0xFF6C5CE7),

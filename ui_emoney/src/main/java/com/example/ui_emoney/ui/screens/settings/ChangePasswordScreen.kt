@@ -1,4 +1,4 @@
-package com.example.myapplication.ui.screens.settings
+﻿package com.example.ui_emoney.ui.screens.settings
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,8 +13,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myapplication.ui.components.PrimaryButton
-import com.example.myapplication.ui.components.AppTopBar
+import com.example.ui_emoney.ui.components.PrimaryButton
+import com.example.ui_emoney.ui.components.AppTopBar
 
 @Composable
 fun ChangePasswordScreen(

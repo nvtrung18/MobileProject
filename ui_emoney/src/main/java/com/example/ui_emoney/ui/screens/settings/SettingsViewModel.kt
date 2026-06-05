@@ -1,10 +1,10 @@
-package com.example.myapplication.ui.screens.settings
+﻿package com.example.ui_emoney.ui.screens.settings
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.myapplication.data.AppDependencies
-import com.example.myapplication.data.local.SettingsDataStore
+import com.example.ui_emoney.data.AppDependencies
+import com.example.ui_emoney.data.local.SettingsDataStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect

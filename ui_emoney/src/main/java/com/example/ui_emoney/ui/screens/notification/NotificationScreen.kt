@@ -17,9 +17,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myapplication.data.network.model.NotificationResponse
-import com.example.myapplication.ui.components.*
-import com.example.myapplication.ui.theme.*
+import com.example.ui_emoney.data.network.model.NotificationResponse
+import com.example.ui_emoney.ui.components.*
+import com.example.ui_emoney.ui.theme.*
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 

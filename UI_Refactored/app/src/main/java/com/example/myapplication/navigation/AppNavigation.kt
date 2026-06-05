@@ -26,7 +26,7 @@ import com.example.myapplication.ui.screens.saving.SavingsGoalViewModel
 import com.example.myapplication.ui.screens.scanner.ScannerScreen
 import com.example.myapplication.ui.screens.settings.ChangePasswordScreen
 import com.example.myapplication.ui.screens.settings.EditProfileScreen
-import com.example.myapplication.ui.screens.settings.SettingsScreen
+import com.example.ui_emoney.ui.screens.settings.SettingsScreen
 import com.example.myapplication.ui.screens.transaction.AddEditTransactionScreen
 import com.example.myapplication.ui.screens.transaction.TransactionHistoryScreen
 
