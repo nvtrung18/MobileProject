@@ -45,7 +45,7 @@ fun DashboardScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val dashboard = uiState.dashboard
     
-    // Reload whenever the screen is resumed (e.g. returning from AddTransaction)
+    // Reload whenever the screen is resumed
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -65,66 +65,87 @@ fun DashboardScreen(
     val totalIncome  = dashboard?.monthlyIncome?.toLong()  ?: 0L
     val totalExpense = dashboard?.monthlyExpense?.toLong() ?: 0L
 
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        DashboardHeader(
-            userName          = uiState.fullName.ifBlank { L.s("profile") },
-            balance           = balance,
-            totalIncome       = totalIncome,
-            totalExpense      = totalExpense,
-            isLoading         = uiState.isLoading,
-            currency          = currency,
-            unreadNotificationsCount = uiState.unreadNotificationsCount,
-            onNotificationClick = onNavigateToNotifications
-        )
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            DashboardHeader(
+                userName          = uiState.fullName.ifBlank { L.s("profile") },
+                balance           = balance,
+                totalIncome       = totalIncome,
+                totalExpense      = totalExpense,
+                isLoading         = uiState.isLoading,
+                currency          = currency,
+                unreadNotificationsCount = uiState.unreadNotificationsCount,
+                onNotificationClick = onNavigateToNotifications
+            )
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                item {
+                    QuickActionsRow(
+                        onBudgetClick = onNavigateToBudget,
+                        onHistoryClick = onNavigateToTransactions
+                    )
+                }
+
+                // Active budgets / goals chip row
+                if (dashboard != null) {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            InfoChip("💰 ${dashboard.activeBudgets} ${L.s("budgets")}", MaterialTheme.colorScheme.primary)
+                            InfoChip("🎯 ${dashboard.activeGoals} ${L.s("goals")}", Income)
+                        }
+                    }
+                }
+
+                item {
+                    SectionHeader(
+                        title        = L.s("recent_tx"),
+                        actionText   = L.s("see_all"),
+                        onActionClick = onNavigateToTransactions
+                    )
+                }
+
+                if (uiState.isLoading) {
+                    item {
+                        Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                } else if (uiState.recentTransactions.isEmpty()) {
+                    item {
+                        EmptyState(emoji = "💸", title = L.s("no_tx"), subtitle = "+ để thêm")
+                    }
+                } else {
+                    items(uiState.recentTransactions) { tx ->
+                        TransactionApiRow(transaction = tx, currency = currency, onClick = { onTransactionClick(tx.id.toString()) })
+                    }
+                }
+
+                item { Spacer(Modifier.height(80.dp)) }
+            }
+        }
+
+        // Floating Chatbot Bubble (bottom-right corner, aligned with Main.png mockup)
+        val chatbotGradient = Brush.horizontalGradient(listOf(Color(0xFF8F94FB), Color(0xFF43C6AC)))
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 24.dp, end = 16.dp)
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(chatbotGradient)
+                .clickable(onClick = onNavigateToChatbot),
+            contentAlignment = Alignment.Center
         ) {
-            item {
-                QuickActionsRow(
-                    onScanClick    = onNavigateToScanner,
-                    onChatbotClick = onNavigateToChatbot,
-                    onBudgetClick  = onNavigateToBudget
-                )
-            }
-
-            // Active budgets / goals chip row
-            if (dashboard != null) {
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        InfoChip("💰 ${dashboard.activeBudgets} ${L.s("budgets")}", MaterialTheme.colorScheme.primary)
-                        InfoChip("🎯 ${dashboard.activeGoals} ${L.s("goals")}", Income)
-                    }
-                }
-            }
-
-            item {
-                SectionHeader(
-                    title        = L.s("recent_tx"),
-                    actionText   = L.s("see_all"),
-                    onActionClick = onNavigateToTransactions
-                )
-            }
-
-            if (uiState.isLoading) {
-                item {
-                    Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            } else if (uiState.recentTransactions.isEmpty()) {
-                item {
-                    EmptyState(emoji = "💸", title = L.s("no_tx"), subtitle = "+ để thêm")
-                }
-            } else {
-                items(uiState.recentTransactions) { tx ->
-                    TransactionApiRow(transaction = tx, currency = currency, onClick = { onTransactionClick(tx.id.toString()) })
-                }
-            }
-
-            item { Spacer(Modifier.height(80.dp)) }
+            Icon(
+                imageVector = Icons.Default.SmartToy,
+                contentDescription = "Chatbot",
+                tint = Color.White,
+                modifier = Modifier.size(28.dp)
+            )
         }
     }
 }
@@ -150,9 +171,12 @@ private fun DashboardHeader(
     unreadNotificationsCount: Int,
     onNotificationClick: () -> Unit
 ) {
+    val headerGradient = Brush.linearGradient(
+        colors = listOf(Color(0xFF8F94FB), Color(0xFF43C6AC))
+    )
     Box(
         modifier = Modifier.fillMaxWidth()
-            .background(brush = Brush.verticalGradient(colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer)))
+            .background(brush = headerGradient)
             .padding(horizontal = 20.dp).padding(top = 52.dp, bottom = 28.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -179,7 +203,7 @@ private fun DashboardHeader(
                                     .clip(CircleShape)
                                     .background(Color.Red)
                                     .align(Alignment.TopEnd)
-                                    .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                                    .border(1.5.dp, Color(0xFF8F94FB), CircleShape)
                             )
                         }
                     }
@@ -187,12 +211,15 @@ private fun DashboardHeader(
             }
 
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Tổng số dư", style = MaterialTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.8f)))
+                Text("TỔNG SỐ DƯ", style = MaterialTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.SemiBold))
                 Spacer(Modifier.height(4.dp))
                 if (isLoading) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(32.dp), strokeWidth = 3.dp)
                 } else {
-                    Text(formatAmountFull(balance, currency), style = MaterialTheme.typography.displayMedium.copy(color = Color.White, fontWeight = FontWeight.Bold))
+                    Text(
+                        text = "${formatAmountFull(balance, currency)} đ",
+                        style = MaterialTheme.typography.displayMedium.copy(color = Color.White, fontWeight = FontWeight.Bold)
+                    )
                 }
             }
 
@@ -217,24 +244,84 @@ private fun SummaryItem(label: String, amount: Long, icon: ImageVector, color: C
 }
 
 @Composable
-private fun QuickActionsRow(onScanClick: () -> Unit, onChatbotClick: () -> Unit, onBudgetClick: () -> Unit) {
+private fun QuickActionsRow(onBudgetClick: () -> Unit, onHistoryClick: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuickActionCard("📷", L.s("scan"), CatTransport, Modifier.weight(1f), onScanClick)
-        QuickActionCard("🤖", L.s("chatbot"),    MaterialTheme.colorScheme.primary,      Modifier.weight(1f), onChatbotClick)
-        QuickActionCard("💰", L.s("budgets"),     Income,       Modifier.weight(1f), onBudgetClick)
+        DashboardActionCard(
+            title = "Ngân sách",
+            subtitle = "Kiểm soát chi tiêu tháng này",
+            icon = Icons.Outlined.Wallet,
+            iconBg = Color(0xFFA29BFE),
+            modifier = Modifier.weight(1f),
+            onClick = onBudgetClick
+        )
+        DashboardActionCard(
+            title = "Lịch sử",
+            subtitle = "Toàn bộ giao dịch của bạn",
+            icon = Icons.Default.History,
+            iconBg = Color(0xFF74B9FF),
+            modifier = Modifier.weight(1f),
+            onClick = onHistoryClick
+        )
     }
 }
 
 @Composable
-private fun QuickActionCard(emoji: String, label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(
-        modifier = modifier.clip(RoundedCornerShape(16.dp)).background(color.copy(alpha = 0.1f)).clickable(onClick = onClick).padding(vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+private fun DashboardActionCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    iconBg: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
     ) {
-        Box(modifier = Modifier.size(44.dp).clip(CircleShape).background(color.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-            Text(emoji, fontSize = 20.sp)
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(iconBg.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = iconBg, modifier = Modifier.size(24.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    maxLines = 2,
+                    minLines = 2
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "Xem ngay",
+                    style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFF8F94FB), fontWeight = FontWeight.Bold)
+                )
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = Color(0xFF8F94FB),
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-}
+}
