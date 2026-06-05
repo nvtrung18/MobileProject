@@ -2,15 +2,17 @@ package com.example.myapplication.ui.screens.saving
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -51,15 +53,15 @@ fun SavingGoalDetailScreen(
     }
 
     if (goal == null) {
-        Scaffold(topBar = { AppTopBar(title = L.s("loading"), onBackClick = onBack) }) { p ->
+        Scaffold(
+            topBar = { AppTopBar(title = "Đang tải...", onBackClick = onBack) }
+        ) { p ->
             Box(Modifier.fillMaxSize().padding(p), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         }
         return
     }
-
-    val emoji = categoryEmojiForName(goal.name)
 
     val progress = (goal.progressPercent / 100).toFloat().coerceIn(0f, 1f)
     val daysRemaining = try {
@@ -70,10 +72,37 @@ fun SavingGoalDetailScreen(
 
     Scaffold(
         topBar = {
-            AppTopBar(
-                title = if (L.isVi()) "Chi tiết mục tiêu" else "Goal Details",
-                onBackClick = onBack
-            )
+            val headerGradient = Brush.horizontalGradient(listOf(Color(0xFF8F94FB), Color(0xFF43C6AC)))
+            Box(modifier = Modifier.fillMaxWidth().background(headerGradient)) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            "Chi tiết mục tiêu",
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.2f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ArrowBack,
+                                contentDescription = "Back",
+                                tint = Color.White
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
@@ -86,80 +115,149 @@ fun SavingGoalDetailScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // ── Header Card ───────────────────────────────────────────────────
+            // ── Goal Info Header Card ────────────────────────────────────────
             AppCard {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Box(
-                        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primary.copy(0.1f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(emoji, fontSize = 28.sp)
-                    }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    TargetIcon()
                     Column {
-                        Text(goal.name, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                         Text(
-                            "${formatAmountFull(goal.savedAmount.toLong(), currency)} / ${formatAmountFull(goal.targetAmount.toLong(), currency)}",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            text = goal.name,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarToday,
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = goal.deadline,
+                                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            )
+                        }
+                        Text(
+                            text = "$daysRemaining ngày còn lại",
+                            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)),
-                    color = if (goal.isCompleted) Income else MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${goal.progressPercent.toInt()}% hoàn thành", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("$daysRemaining ngày", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Text(
+                        text = formatAmountFull(goal.savedAmount.toLong(), currency) + " đ",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = Color(0xFF8F94FB),
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                    Text(
+                        text = " / ${formatAmountFull(goal.targetAmount.toLong(), currency)} đ",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
                 }
+                Spacer(Modifier.height(8.dp))
+                SavingGradientProgressBar(percentage = progress)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "${goal.progressPercent.toInt()}% hoàn thành",
+                    style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                )
             }
 
-            // ── Update Amount Card ─────────────────────────────────────────────
+            // ── Update Amount Card ───────────────────────────────────────────
             AppCard {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        if (L.isVi()) "Cập nhật số tiền" else "Update Amount",
+                        text = "Cập nhật số tiền",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     
-                    AppTextField(
+                    // Pill-shaped input field with light gray background
+                    OutlinedTextField(
                         value = formatMoneyInput(amountText),
                         onValueChange = { amountText = onlyDigits(it) },
-                        placeholder = if (L.isVi()) "Nhập số tiền" else "Enter amount",
-                        leadingIcon = Icons.Default.AttachMoney,
-                        keyboardType = KeyboardType.Number
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = {
+                            Text(
+                                "Nhập số tiền",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                        },
+                        leadingIcon = {
+                            Text(
+                                text = "đ",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                modifier = Modifier.padding(start = 4.dp)
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number
+                        ),
+                        singleLine = true,
+                        shape = RoundedCornerShape(24.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedContainerColor = Color(0xFFEDEBF6),
+                            unfocusedContainerColor = Color(0xFFEDEBF6),
+                            cursorColor = MaterialTheme.colorScheme.primary
+                        )
                     )
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(
-                            onClick = {
-                                val amt = amountText.toLongOrNull() ?: 0L
-                                if (amt > 0) {
-                                    viewModel.contribute(goalId, amt)
-                                    amountText = ""
-                                }
-                            },
-                            modifier = Modifier.weight(1f).height(50.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Income),
-                            contentPadding = PaddingValues(horizontal = 8.dp)
+                    Text(
+                        text = "Số dư hiện tại: " + formatAmountFull(goal.savedAmount.toLong(), currency) + " đ",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Gradient Add Money Button
+                        val gradient = Brush.horizontalGradient(listOf(Color(0xFF8F94FB), Color(0xFF43C6AC)))
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(gradient)
+                                .clickable {
+                                    val amt = amountText.toLongOrNull() ?: 0L
+                                    if (amt > 0) {
+                                        viewModel.contribute(goalId, amt)
+                                        amountText = ""
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                if (L.isVi()) "Thêm tiền" else "Add",
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1
-                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Text("Thêm tiền", style = MaterialTheme.typography.labelLarge.copy(color = Color.White, fontWeight = FontWeight.Bold))
+                            }
                         }
 
-                        Button(
+                        // Outline Withdraw Money Button (Red Border)
+                        OutlinedButton(
                             onClick = {
                                 val amt = amountText.toLongOrNull() ?: 0L
                                 if (amt > 0) {
@@ -167,42 +265,41 @@ fun SavingGoalDetailScreen(
                                     amountText = ""
                                 }
                             },
-                            modifier = Modifier.weight(1f).height(50.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Expense),
-                            contentPadding = PaddingValues(horizontal = 8.dp)
+                            border = BorderStroke(1.5.dp, Color(0xFFE17055)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE17055))
                         ) {
-                            Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                if (L.isVi()) "Rút ra" else "Withdraw",
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1
-                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Remove, contentDescription = null, tint = Color(0xFFE17055), modifier = Modifier.size(16.dp))
+                                Text("Rút ra", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                            }
                         }
                     }
-                    
-                    Text(
-                        text = "Số dư hiện tại: ${formatAmountFull(goal.savedAmount.toLong(), currency)}",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
                 }
             }
 
-            // ── Delete Button ──────────────────────────────────────────────────
+            // ── Delete Goal Button (Full Width Red Border) ───────────────────
             OutlinedButton(
                 onClick = {
                     viewModel.delete(goalId)
                     onBack()
                 },
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Expense),
-                border = BorderStroke(1.dp, Expense.copy(0.3f))
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE17055)),
+                border = BorderStroke(1.5.dp, Color(0xFFE17055))
             ) {
-                Icon(Icons.Default.DeleteOutline, contentDescription = null)
+                Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = Color(0xFFE17055))
                 Spacer(Modifier.width(8.dp))
-                Text(if (L.isVi()) "Xóa mục tiêu" else "Delete Goal")
+                Text("Xóa mục tiêu", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
             }
         }
     }
