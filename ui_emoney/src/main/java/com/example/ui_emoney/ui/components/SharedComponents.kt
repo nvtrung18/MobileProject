@@ -1,8 +1,13 @@
 package com.example.ui_emoney.ui.components
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -13,11 +18,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
@@ -26,8 +35,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import com.example.ui_emoney.data.network.model.CategoryResponse
 import com.example.ui_emoney.data.network.model.TransactionResponse
 import com.example.ui_emoney.ui.theme.*
+import com.example.ui_emoney.utils.CategoryIconResolver
 import com.example.ui_emoney.utils.L
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -490,43 +501,178 @@ fun AppBottomNavBar(
     }
 }
 
-// ─── PROGRESS BAR ─────────────────────────────────────────────────────────────
+// ─── BUDGET PROGRESS ────────────────────────────────────────────────────────────
+
+fun budgetProgressColor(
+    percentUsed: Float,
+    threshold: Int,
+    safeColor: Color = BudgetSafe
+): Color {
+    return when {
+        percentUsed <= threshold -> safeColor
+        percentUsed <= 100f -> {
+            val range = (100f - threshold).coerceAtLeast(1f)
+            val t = ((percentUsed - threshold) / range).coerceIn(0f, 1f)
+            lerp(safeColor, WarningOrange, t)
+        }
+        else -> {
+            val t = ((percentUsed - 100f) / 20f).coerceIn(0f, 1f)
+            lerp(WarningOrange, DangerRed, t)
+        }
+    }
+}
+
+fun budgetProgressGradient(
+    percentUsed: Float,
+    threshold: Int,
+    safeColor: Color = BudgetSafe
+): Brush {
+    val endColor = budgetProgressColor(percentUsed, threshold, safeColor)
+    val startColor = when {
+        percentUsed <= threshold -> BudgetSafeDark
+        percentUsed <= 100f -> safeColor
+        else -> WarningOrange
+    }
+    val midColor = lerp(startColor, endColor, 0.5f)
+    return Brush.horizontalGradient(listOf(startColor, midColor, endColor))
+}
+
 @Composable
 fun BudgetProgressBar(
-    current: Long,
-    total: Long,
-    color: Color = MaterialTheme.colorScheme.primary
+    percentUsed: Float,
+    spent: Long,
+    limit: Long,
+    modifier: Modifier = Modifier
 ) {
-    val progress = if (total > 0) (current.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-    val isOverBudget = progress >= 0.8f
-    
+    val tokenStore = remember { com.example.ui_emoney.data.AppDependencies.getTokenStore() }
     val settingsStore = remember { com.example.ui_emoney.data.AppDependencies.getSettingsStore() }
+    val threshold by tokenStore.budgetThreshold.collectAsState(initial = 80)
     val currency by settingsStore.currency.collectAsState(initial = "VND")
+    val animatedProgress by animateFloatAsState(
+        targetValue = (percentUsed / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 500),
+        label = "budgetProgress"
+    )
+    val barColor = budgetProgressColor(percentUsed, threshold)
+    val barGradient = budgetProgressGradient(percentUsed, threshold)
+    var trackWidth by remember { mutableStateOf(0) }
+    val density = LocalDensity.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        LinearProgressIndicator(
-            progress = { progress },
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp)),
-            color = if (isOverBudget) Warning else color,
-            trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-        )
+                .height(10.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                .onSizeChanged { trackWidth = it.width }
+        ) {
+            if (trackWidth > 0) {
+                Box(
+                    modifier = Modifier
+                        .height(10.dp)
+                        .width(with(density) { (trackWidth * animatedProgress).toDp() })
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(barGradient)
+                )
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "${(progress * 100).toInt()}% đã dùng",
+                text = "${percentUsed.toInt()}% đã dùng",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (isOverBudget) Warning else MaterialTheme.colorScheme.onSurfaceVariant
+                color = barColor,
+                fontWeight = if (percentUsed >= threshold) FontWeight.SemiBold else FontWeight.Normal
             )
             Text(
-                text = "${formatAmount(current, currency)} / ${formatAmount(total, currency)}",
+                text = "${formatAmount(spent, currency)} / ${formatAmount(limit, currency)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+// ─── CATEGORY ICON GRID ───────────────────────────────────────────────────────
+
+@Composable
+fun CategoryIconGrid(
+    categories: List<CategoryResponse>,
+    selectedId: Long?,
+    onSelect: (Long) -> Unit,
+    columns: Int = 4,
+    filterType: String? = null,
+    modifier: Modifier = Modifier
+) {
+    val filtered = if (filterType != null) {
+        categories.filter { it.type.equals(filterType, ignoreCase = true) }
+    } else {
+        categories
+    }
+    val rowCount = ((filtered.size + columns - 1) / columns).coerceAtLeast(1)
+    val gridHeight = (rowCount * 88).dp
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(columns),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 88.dp, max = gridHeight),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        userScrollEnabled = rowCount > 3
+    ) {
+        items(filtered, key = { it.id }) { cat ->
+            val isSelected = selectedId == cat.id
+            val iconStyle = CategoryIconResolver.resolveCategoryStyle(cat)
+            val scale by animateFloatAsState(
+                targetValue = if (isSelected) 1.04f else 1f,
+                animationSpec = tween(200),
+                label = "catScale"
+            )
+
+            Column(
+                modifier = Modifier
+                    .scale(scale)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    )
+                    .border(
+                        width = if (isSelected) 2.dp else 0.dp,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    .clickable { onSelect(cat.id) }
+                    .padding(vertical = 10.dp, horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                AppIconBadge(
+                    icon = iconStyle.icon,
+                    size = 48.dp,
+                    iconSize = 24.dp,
+                    containerColor = if (isSelected) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                    } else {
+                        iconStyle.containerColor
+                    },
+                    iconColor = if (isSelected) MaterialTheme.colorScheme.primary else iconStyle.iconColor
+                )
+                Text(
+                    text = L.translateCategory(cat.name),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
@@ -624,62 +770,140 @@ fun LoadingOverlay(isVisible: Boolean) {
     }
 }
 
+// ─── TRANSACTION HISTORY HEADERS ──────────────────────────────────────────────
+
+@Composable
+fun TransactionMonthHeader(monthLabel: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(top = 16.dp, bottom = 4.dp)) {
+        Text(
+            text = monthLabel,
+            style = MaterialTheme.typography.titleMedium.copy(
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold
+            )
+        )
+        Spacer(Modifier.height(6.dp))
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+            thickness = 1.dp
+        )
+    }
+}
+
+@Composable
+fun TransactionDateHeader(
+    dateLabel: String,
+    dayIncome: Long,
+    dayExpense: Long,
+    currency: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = dateLabel,
+            style = MaterialTheme.typography.titleSmall.copy(
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold
+            )
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (dayIncome > 0) {
+                Text(
+                    text = "+${formatAmount(dayIncome, currency)}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = Income,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+            }
+            if (dayExpense > 0) {
+                Text(
+                    text = "-${formatAmount(dayExpense, currency)}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = Expense,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun TransactionApiRow(transaction: TransactionResponse, currency: String, onClick: () -> Unit) {
     val isExpense = transaction.type == "EXPENSE"
     val iconStyle = categoryIconStyleForName(transaction.categoryName)
-    val dateObj = try {
-        LocalDate.parse(transaction.transactionDate)
-    } catch (_: Exception) { null }
-
-    val dateLabel = when {
-        dateObj == null -> transaction.transactionDate
-        dateObj == LocalDate.now() -> L.s("today")
-        dateObj == LocalDate.now().minusDays(1) -> L.s("yesterday")
-        else -> dateObj.format(DateTimeFormatter.ofPattern("dd/MM"))
-    }
+    val amountColor = if (isExpense) Expense else Income
+    val pillGradient = Brush.horizontalGradient(
+        colors = listOf(
+            amountColor.copy(alpha = 0.15f),
+            amountColor.copy(alpha = 0.05f)
+        )
+    )
 
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
             AppIconBadge(
                 icon = iconStyle.icon,
                 containerColor = iconStyle.containerColor,
                 iconColor = iconStyle.iconColor
             )
-            Column {
-                Text(L.translateCategory(transaction.categoryName), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium))
-                Text(transaction.note ?: "—", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    L.translateCategory(transaction.categoryName),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Medium
+                    )
+                )
+                Text(
+                    transaction.note ?: "—",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
-        Column(horizontalAlignment = Alignment.End) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(pillGradient)
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
             Text(
-                text = "${if (isExpense) "-" else "+"} ${formatAmount(transaction.amount.toLong(), currency)}",
-                style = MaterialTheme.typography.titleSmall.copy(color = if (isExpense) Expense else Income, fontWeight = FontWeight.SemiBold)
+                text = "${if (isExpense) "-" else "+"}${formatAmount(transaction.amount.toLong(), currency)}",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    color = amountColor,
+                    fontWeight = FontWeight.Bold
+                )
             )
-            Text(dateLabel, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
         }
     }
 }
 
-fun categoryIconForName(name: String?): ImageVector = when {
-    name == null -> Icons.Default.Payment
-    name.contains("Ăn") || name.contains("Food")       -> Icons.Default.Restaurant
-    name.contains("Đi lại") || name.contains("Transport") || name.contains("Xe") -> Icons.Default.DirectionsCar
-    name.contains("Mua sắm") || name.contains("Shopping") -> Icons.Default.ShoppingBag
-    name.contains("Nhà") || name.contains("Home")      -> Icons.Default.Home
-    name.contains("Lương") || name.contains("Salary") || name.contains("Thu nhập") -> Icons.Default.AttachMoney
-    name.contains("Hóa đơn") || name.contains("Bill") || name.contains("Điện") -> Icons.Default.ReceiptLong
-    name.contains("Y tế") || name.contains("Health") || name.contains("Medical") -> Icons.Default.MedicalServices
-    name.contains("Giải trí") || name.contains("Entertain") || name.contains("Game") -> Icons.Default.SportsEsports
-    name.contains("Giáo dục") || name.contains("Education") || name.contains("Học") -> Icons.Default.School
-    name.contains("Du lịch") || name.contains("Travel") || name.contains("Lịch") -> Icons.Default.Flight
-    name.contains("Cưới") || name.contains("Wed") || name.contains("Hôn") -> Icons.Default.Favorite
-    else -> Icons.Default.Category
-}
+fun categoryIconForName(name: String?): ImageVector =
+    CategoryIconResolver.iconForName(name)
 
 data class CategoryIconStyle(
     val icon: ImageVector,
@@ -687,52 +911,5 @@ data class CategoryIconStyle(
     val containerColor: Color
 )
 
-fun categoryIconStyleForName(name: String?): CategoryIconStyle {
-    val normalized = name.orEmpty()
-    val color = when {
-        normalized.contains("Ä‚n") || normalized.contains("Ăn") ||
-            normalized.contains("Food", ignoreCase = true) ||
-            normalized.contains("Drink", ignoreCase = true) ||
-            normalized.contains("Dining", ignoreCase = true) -> Color(0xFFFD7B4A)
-        normalized.contains("Äi") || normalized.contains("Đi") ||
-            normalized.contains("Xe", ignoreCase = true) ||
-            normalized.contains("Transport", ignoreCase = true) ||
-            normalized.contains("Travel", ignoreCase = true) -> Color(0xFF5390F5)
-        normalized.contains("Mua") ||
-            normalized.contains("Shopping", ignoreCase = true) -> Color(0xFF6C5CE7)
-        normalized.contains("NhÃ ") || normalized.contains("Nhà") ||
-            normalized.contains("Home", ignoreCase = true) ||
-            normalized.contains("Housing", ignoreCase = true) ||
-            normalized.contains("Rent", ignoreCase = true) -> Color(0xFF00B894)
-        normalized.contains("LÆ°Æ¡ng") || normalized.contains("Lương") ||
-            normalized.contains("Thu") ||
-            normalized.contains("Salary", ignoreCase = true) ||
-            normalized.contains("Income", ignoreCase = true) -> Color(0xFF00B894)
-        normalized.contains("HÃ³a") || normalized.contains("Hóa") ||
-            normalized.contains("Äiá»‡n") || normalized.contains("Điện") ||
-            normalized.contains("Bill", ignoreCase = true) ||
-            normalized.contains("Utilit", ignoreCase = true) ||
-            normalized.contains("Electric", ignoreCase = true) -> Color(0xFFE17055)
-        normalized.contains("Y táº¿") || normalized.contains("Y tế") ||
-            normalized.contains("Health", ignoreCase = true) ||
-            normalized.contains("Medical", ignoreCase = true) -> Color(0xFFE17055)
-        normalized.contains("Giáº£i") || normalized.contains("Giải") ||
-            normalized.contains("Entertain", ignoreCase = true) ||
-            normalized.contains("Game", ignoreCase = true) -> Color(0xFF6C5CE7)
-        normalized.contains("GiÃ¡o") || normalized.contains("Giáo") ||
-            normalized.contains("Há»c") || normalized.contains("Học") ||
-            normalized.contains("Education", ignoreCase = true) -> Color(0xFF5390F5)
-        normalized.contains("Du") ||
-            normalized.contains("Flight", ignoreCase = true) -> Color(0xFF5390F5)
-        normalized.contains("CÆ°á»›i") || normalized.contains("Cưới") ||
-            normalized.contains("HÃ´n") || normalized.contains("Hôn") ||
-            normalized.contains("Gift", ignoreCase = true) ||
-            normalized.contains("Wed", ignoreCase = true) -> Color(0xFFE17055)
-        else -> Color(0xFF6C5CE7)
-    }
-    return CategoryIconStyle(
-        icon = categoryIconForName(name),
-        iconColor = color,
-        containerColor = color.copy(alpha = 0.14f)
-    )
-}
+fun categoryIconStyleForName(name: String?): CategoryIconStyle =
+    CategoryIconResolver.resolveStyleForName(name)
