@@ -24,6 +24,12 @@ val ExpenseLight = Color(0xFFFDEAE8)
 val Warning = Color(0xFFF1C40F)
 val WarningLight = Color(0xFFFEF9E7)
 
+// Budget progress gradient stops
+val BudgetSafe = Income
+val BudgetSafeDark = Color(0xFF1A9D55)
+val WarningOrange = Color(0xFFFF9500)
+val DangerRed = Expense
+
 // Neutral Light Theme colors
 val Background = Color(0xFFF8F9FA)
 val Surface = Color(0xFFFFFFFF)
