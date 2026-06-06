@@ -3,9 +3,6 @@
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -16,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -24,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.ui_emoney.data.network.model.CategoryResponse
 import com.example.ui_emoney.ui.components.*
 import com.example.ui_emoney.ui.theme.*
 import com.example.ui_emoney.utils.L
@@ -91,10 +86,14 @@ fun AddEditTransactionScreen(
         }
     }
 
-    // ── Default selected category once list loads ─────────────────────────────
-    LaunchedEffect(categories) {
-        if (selectedCatId == null && categories.isNotEmpty()) {
-            selectedCatId = categories.first().id
+    val filteredType = if (isExpense) "EXPENSE" else "INCOME"
+    val filteredCategories = categories.filter { it.type.equals(filteredType, ignoreCase = true) }
+
+    // ── Default / reset category when list or type changes ────────────────────
+    LaunchedEffect(categories, isExpense) {
+        val current = categories.find { it.id == selectedCatId }
+        if (current == null || !current.type.equals(filteredType, ignoreCase = true)) {
+            selectedCatId = filteredCategories.firstOrNull()?.id
         }
     }
 
@@ -158,20 +157,12 @@ fun AddEditTransactionScreen(
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                     }
                 } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(3),
-                        modifier = Modifier.height(200.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(categories, key = { it.id }) { cat ->
-                            CategoryGridItem(
-                                category   = cat,
-                                isSelected = selectedCatId == cat.id,
-                                onClick    = { selectedCatId = cat.id }
-                            )
-                        }
-                    }
+                    CategoryIconGrid(
+                        categories = categories,
+                        selectedId = selectedCatId,
+                        onSelect = { selectedCatId = it },
+                        filterType = filteredType
+                    )
                 }
             }
 
@@ -442,71 +433,3 @@ private fun AmountInputSection(amount: String, onAmountChange: (String) -> Unit,
 }
 
 
-@Composable
-private fun CategoryGridItem(category: CategoryResponse, isSelected: Boolean, onClick: () -> Unit) {
-    val iconStyle = categoryIconStyleForName(category.name)
-    val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
-    val catColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-
-    Column(
-        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(catColor)
-            .clickable(onClick = onClick).padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        AppIconBadge(
-            icon = iconStyle.icon,
-            size = 40.dp,
-            iconSize = 22.dp,
-            containerColor = if (isSelected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f) else iconStyle.containerColor,
-            iconColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else iconStyle.iconColor
-        )
-        Text(
-            text = category.name,
-            style = MaterialTheme.typography.labelSmall.copy(
-                color = contentColor,
-                fontWeight = FontWeight.Medium
-            ),
-            maxLines = 1
-        )
-    }
-}
-
-private fun categoryIconForName(name: String): ImageVector = when {
-    name.contains("Ăn") -> Icons.Default.Restaurant
-    name.contains("Đi lại") || name.contains("Xe") -> Icons.Default.DirectionsCar
-    name.contains("Mua sắm") -> Icons.Default.ShoppingBag
-    name.contains("Nhà") -> Icons.Default.Home
-    name.contains("Lương") || name.contains("Thu nhập") -> Icons.Default.AttachMoney
-    name.contains("Hóa đơn") || name.contains("Điện") -> Icons.Default.ReceiptLong
-    name.contains("Y tế") -> Icons.Default.MedicalServices
-    name.contains("Giải trí") -> Icons.Default.SportsEsports
-    name.contains("Giáo dục") -> Icons.Default.School
-    name.contains("Tiết kiệm") -> Icons.Default.Savings
-    name.contains("Quà") -> Icons.Default.CardGiftcard
-    name.contains("Đầu tư") -> Icons.Default.TrendingUp
-    name.contains("Food", ignoreCase = true) ||
-        name.contains("Drink", ignoreCase = true) ||
-        name.contains("Dining", ignoreCase = true) -> Icons.Default.Restaurant
-    name.contains("Transport", ignoreCase = true) ||
-        name.contains("Travel", ignoreCase = true) -> Icons.Default.DirectionsCar
-    name.contains("Shopping", ignoreCase = true) -> Icons.Default.ShoppingBag
-    name.contains("Housing", ignoreCase = true) ||
-        name.contains("Rent", ignoreCase = true) ||
-        name.contains("Home", ignoreCase = true) -> Icons.Default.Home
-    name.contains("Salary", ignoreCase = true) ||
-        name.contains("Income", ignoreCase = true) -> Icons.Default.AttachMoney
-    name.contains("Bill", ignoreCase = true) ||
-        name.contains("Utilit", ignoreCase = true) ||
-        name.contains("Electric", ignoreCase = true) -> Icons.Default.ReceiptLong
-    name.contains("Health", ignoreCase = true) ||
-        name.contains("Medical", ignoreCase = true) -> Icons.Default.MedicalServices
-    name.contains("Entertainment", ignoreCase = true) -> Icons.Default.SportsEsports
-    name.contains("Education", ignoreCase = true) -> Icons.Default.School
-    name.contains("Freelance", ignoreCase = true) -> Icons.Default.Work
-    name.contains("Investment", ignoreCase = true) ||
-        name.contains("Invest", ignoreCase = true) -> Icons.Default.TrendingUp
-    name.contains("Gift", ignoreCase = true) -> Icons.Default.CardGiftcard
-    name.contains("Saving", ignoreCase = true) -> Icons.Default.Savings
-    else -> Icons.Default.Category
-}
