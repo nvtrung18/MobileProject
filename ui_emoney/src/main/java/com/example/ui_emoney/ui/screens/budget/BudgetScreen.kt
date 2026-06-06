@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +45,7 @@ import com.example.ui_emoney.ui.components.AppCard
 import com.example.ui_emoney.ui.components.AppIconBadge
 import com.example.ui_emoney.ui.components.AppTopBar
 import com.example.ui_emoney.ui.components.BudgetProgressBar
+import com.example.ui_emoney.ui.components.budgetProgressColor
 import com.example.ui_emoney.ui.components.categoryIconStyleForName
 import com.example.ui_emoney.ui.components.formatAmountFull
 import com.example.ui_emoney.ui.theme.Expense
@@ -59,7 +60,9 @@ fun BudgetScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val settingsStore = rememberSettingsStore()
+    val tokenStore = remember { com.example.ui_emoney.data.AppDependencies.getTokenStore() }
     val currency by settingsStore.currency.collectAsState(initial = "VND")
+    val budgetThreshold by tokenStore.budgetThreshold.collectAsState(initial = 80)
 
     LaunchedEffect(Unit) {
         viewModel.load()
@@ -117,7 +120,8 @@ fun BudgetScreen(
                     totalSpent = totalSpent,
                     totalLimit = totalLimit,
                     totalRemaining = totalRemaining,
-                    currency = currency
+                    currency = currency,
+                    budgetThreshold = budgetThreshold
                 )
             }
 
@@ -130,6 +134,7 @@ fun BudgetScreen(
                     budget = budget,
                     status = statusMap[budget.id],
                     currency = currency,
+                    budgetThreshold = budgetThreshold,
                     onClick = { onNavigateToDetail(budget.id) }
                 )
             }
@@ -185,10 +190,12 @@ private fun BudgetSummaryCard(
     totalSpent: Double,
     totalLimit: Double,
     totalRemaining: Double,
-    currency: String
+    currency: String,
+    budgetThreshold: Int
 ) {
     val percent = if (totalLimit > 0) totalSpent / totalLimit * 100 else 0.0
     val isOver = totalLimit > 0 && totalSpent > totalLimit
+    val spentColor = budgetProgressColor(percent.toFloat(), budgetThreshold)
 
     AppCard {
         Column(
@@ -202,20 +209,21 @@ private fun BudgetSummaryCard(
             Text(
                 text = formatAmountFull(totalSpent.toLong(), currency),
                 style = MaterialTheme.typography.displaySmall.copy(
-                    color = if (isOver) Expense else MaterialTheme.colorScheme.primary,
+                    color = spentColor,
                     fontWeight = FontWeight.Bold
                 )
             )
-            LinearProgressIndicator(
-                progress = { (percent / 100).toFloat().coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
-                color = if (isOver) Expense else MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-            )
+            if (totalLimit > 0) {
+                BudgetProgressBar(
+                    percentUsed = percent.toFloat(),
+                    spent = totalSpent.toLong(),
+                    limit = totalLimit.toLong()
+                )
+            }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     "Đã chi: ${percent.toInt()}%",
-                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    style = MaterialTheme.typography.labelSmall.copy(color = spentColor)
                 )
                 Text(
                     "Giới hạn: ${formatAmountFull(totalLimit.toLong(), currency)}",
@@ -229,7 +237,7 @@ private fun BudgetSummaryCard(
                     else -> "Vượt giới hạn: ${formatAmountFull((-totalRemaining).toLong(), currency)}"
                 },
                 style = MaterialTheme.typography.labelMedium.copy(
-                    color = if (totalRemaining < 0) Expense else Income,
+                    color = if (isOver) Expense else Income,
                     fontWeight = FontWeight.SemiBold
                 )
             )
@@ -242,6 +250,7 @@ private fun BudgetCard(
     budget: BudgetResponse,
     status: BudgetStatusResponse?,
     currency: String,
+    budgetThreshold: Int,
     onClick: () -> Unit
 ) {
     val spent = status?.spentAmount ?: 0.0
@@ -250,6 +259,7 @@ private fun BudgetCard(
     val percent = status?.percentUsed ?: if (limit > 0) spent / limit * 100 else 0.0
     val isOver = spent > limit && limit > 0
     val catName = budget.name ?: budget.categoryName ?: "Danh mục"
+    val statusColor = budgetProgressColor(percent.toFloat(), budgetThreshold)
 
     AppCard(onClick = onClick) {
         Row(
@@ -293,11 +303,13 @@ private fun BudgetCard(
             }
         }
         Spacer(Modifier.height(12.dp))
-        BudgetProgressBar(
-            current = spent.toLong(),
-            total = limit.toLong(),
-            color = if (isOver) Expense else MaterialTheme.colorScheme.primary
-        )
+        if (limit > 0) {
+            BudgetProgressBar(
+                percentUsed = percent.toFloat(),
+                spent = spent.toLong(),
+                limit = limit.toLong()
+            )
+        }
         Text(
             if (isOver) {
                 "${percent.toInt()}% đã dùng · vượt ${formatAmountFull((spent - limit).toLong(), currency)}"
@@ -305,8 +317,8 @@ private fun BudgetCard(
                 "${percent.toInt()}% đã dùng · còn ${formatAmountFull(remaining.toLong(), currency)}"
             },
             style = MaterialTheme.typography.labelSmall.copy(
-                color = if (isOver) Expense else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = if (isOver) FontWeight.SemiBold else FontWeight.Normal
+                color = statusColor,
+                fontWeight = if (percent >= budgetThreshold) FontWeight.SemiBold else FontWeight.Normal
             ),
             modifier = Modifier.padding(top = 4.dp)
         )
