@@ -80,7 +80,7 @@ fun LoginScreen(
         return valid
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFFF8F9FA))) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LoadingOverlay(isVisible = isLoading)
 
         Column(
@@ -124,7 +124,7 @@ fun LoginScreen(
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.3).sp,
-                        color = Color(0xFF111827)
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 )
             }
@@ -138,14 +138,14 @@ fun LoginScreen(
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp,
-                    color = Color(0xFF111827)
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = L.s("login_subtitle"),
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    color = Color(0xFF6B7280)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
 
@@ -236,7 +236,7 @@ fun LoginScreen(
             ) {
                 Text(
                     text = L.s("no_account"),
-                    style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF6B7280))
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 TextButton(onClick = onNavigateToRegister, contentPadding = PaddingValues(0.dp)) {
                     Text(

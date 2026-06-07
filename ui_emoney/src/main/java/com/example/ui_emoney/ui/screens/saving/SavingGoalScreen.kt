@@ -43,12 +43,12 @@ data class SavingPreset(
 )
 
 val savingPresets = listOf(
-    SavingPreset("Học tập", Icons.Default.School, Color(0xFF5390F5), Color(0xFFE8F0FE)),
-    SavingPreset("Xe cộ", Icons.Default.DirectionsCar, Color(0xFF5390F5), Color(0xFFE8F0FE)),
-    SavingPreset("Nhà ở", Icons.Default.Home, Color(0xFF00B894), Color(0xFFE0F5F0)),
-    SavingPreset("Du lịch", Icons.Default.Flight, Color(0xFF5390F5), Color(0xFFE8F0FE)),
-    SavingPreset("Công nghệ", Icons.Default.Laptop, Color(0xFF6C5CE7), Color(0xFFEDE9FF)),
-    SavingPreset("Kết hôn", Icons.Default.Favorite, Color(0xFFE17055), Color(0xFFFDF0ED))
+    SavingPreset("preset_education", Icons.Default.School, Color(0xFF5390F5), Color(0xFFE8F0FE)),
+    SavingPreset("preset_vehicle", Icons.Default.DirectionsCar, Color(0xFF5390F5), Color(0xFFE8F0FE)),
+    SavingPreset("preset_home", Icons.Default.Home, Color(0xFF00B894), Color(0xFFE0F5F0)),
+    SavingPreset("preset_travel", Icons.Default.Flight, Color(0xFF5390F5), Color(0xFFE8F0FE)),
+    SavingPreset("preset_tech", Icons.Default.Laptop, Color(0xFF6C5CE7), Color(0xFFEDE9FF)),
+    SavingPreset("preset_wedding", Icons.Default.Favorite, Color(0xFFE17055), Color(0xFFFDF0ED))
 )
 
 private val SavingFieldBg = Color(0xFFEDEBF6)
@@ -161,8 +161,8 @@ fun SavingGoalScreen(
                         Box(Modifier.padding(horizontal = 20.dp)) {
                             EmptyState(
                                 icon = Icons.Default.TrackChanges,
-                                title = "Chưa có mục tiêu",
-                                subtitle = "Tạo mục tiêu tiết kiệm đầu tiên"
+                                title = L.s("no_goals"),
+                                subtitle = L.s("create_first_goal")
                             )
                         }
                     }
@@ -194,7 +194,7 @@ fun SavingGoalScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null)
-                                Text("Thêm mục tiêu", style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                                Text(L.s("add_goal"), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
                             }
                         }
                     }
@@ -249,7 +249,7 @@ private fun SavingHeader(
             )
         }
         Text(
-            text = "Tiết kiệm",
+            text = L.s("savings"),
             modifier = Modifier
                 .weight(1f)
                 .padding(start = 12.dp),
@@ -312,7 +312,7 @@ private fun SavingGoalCard(goal: SavingsGoalResponse, currency: String, onClick:
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "Hạn: ${goal.deadline}",
+                            text = L.s("deadline_label") + ": ${goal.deadline}",
                             style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -334,7 +334,7 @@ private fun SavingGoalCard(goal: SavingsGoalResponse, currency: String, onClick:
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        "Hoàn thành",
+                        L.s("completed"),
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = Income,
                             fontWeight = FontWeight.SemiBold
@@ -364,7 +364,7 @@ private fun SavingGoalCard(goal: SavingsGoalResponse, currency: String, onClick:
             }
             SavingGradientProgressBar(percentage = progress)
             Text(
-                text = "${goal.progressPercent.toInt()}% hoàn thành",
+                text = "${goal.progressPercent.toInt()}% " + L.s("completed_percent"),
                 style = MaterialTheme.typography.labelSmall.copy(
                     color = if (isCompleted) Income else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -398,7 +398,7 @@ private fun AddSavingGoalDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = "Thêm mục tiêu tiết kiệm",
+                    text = L.s("add_saving_goal"),
                     style = MaterialTheme.typography.headlineSmall.copy(
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
@@ -407,7 +407,7 @@ private fun AddSavingGoalDialog(
                 )
 
                 Text(
-                    text = "DANH MỤC",
+                    text = L.s("category").uppercase(),
                     style = MaterialTheme.typography.labelMedium.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold
@@ -421,13 +421,14 @@ private fun AddSavingGoalDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(savingPresets) { preset ->
-                        val isSelected = name == preset.label
+                        val localizedLabel = L.s(preset.label)
+                        val isSelected = name == localizedLabel
                         val cardBg = if (isSelected) preset.iconBg else Color(0xFFF3F2FA)
                         Column(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(cardBg)
-                                .clickable { name = preset.label }
+                                .clickable { name = localizedLabel }
                                 .border(
                                     width = if (isSelected) 1.5.dp else 0.dp,
                                     color = if (isSelected) preset.iconColor else Color.Transparent,
@@ -444,7 +445,7 @@ private fun AddSavingGoalDialog(
                                 containerColor = preset.iconBg
                             )
                             Text(
-                                text = preset.label,
+                                text = localizedLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = if (isSelected) preset.iconColor else Color(0xFF2D2B55),
                                     fontWeight = FontWeight.SemiBold
@@ -460,7 +461,7 @@ private fun AddSavingGoalDialog(
                     onValueChange = { name = it },
                     placeholder = {
                         Text(
-                            "Tên mục tiêu",
+                            L.s("goal_name"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -490,7 +491,7 @@ private fun AddSavingGoalDialog(
                     onValueChange = { targetAmount = onlyDigits(it) },
                     placeholder = {
                         Text(
-                            "Số tiền mục tiêu",
+                            L.s("target_amount"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -533,7 +534,7 @@ private fun AddSavingGoalDialog(
                         containerColor = SavingFieldIconBg
                     )
                     Text(
-                        text = "Ngày hạn: ${deadline.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}",
+                        text = L.s("deadline") + ": ${deadline.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))}",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Medium
@@ -553,9 +554,9 @@ private fun AddSavingGoalDialog(
                                     deadline = LocalDate.ofEpochDay(it / 86_400_000L)
                                 }
                                 showDatePicker = false
-                            }) { Text("Chọn") }
+                            }) { Text(L.s("choose")) }
                         },
-                        dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Hủy") } }
+                        dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(L.s("cancel")) } }
                     ) {
                         DatePicker(state = dpState)
                     }
@@ -575,7 +576,7 @@ private fun AddSavingGoalDialog(
                         border = BorderStroke(1.5.dp, Color(0xFF8F94FB)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF8F94FB))
                     ) {
-                        Text("Hủy", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                        Text(L.s("cancel"), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                     }
 
                     val saveGradient = Brush.horizontalGradient(listOf(Color(0xFF8F94FB), Color(0xFF43C6AC)))
@@ -593,7 +594,7 @@ private fun AddSavingGoalDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Lưu",
+                            text = L.s("save"),
                             style = MaterialTheme.typography.labelLarge.copy(
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold

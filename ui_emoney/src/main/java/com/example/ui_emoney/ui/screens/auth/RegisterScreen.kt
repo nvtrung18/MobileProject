@@ -15,6 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -24,13 +28,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui_emoney.ui.components.*
 import com.example.ui_emoney.ui.theme.*
+import com.example.ui_emoney.utils.L
 import com.example.ui_emoney.utils.ValidationUtils
 
 /**
  * FILE: app/src/main/java/com/example/myapplication/ui/screens/auth/RegisterScreen.kt
  *
  * Màn hình đăng ký 3 bước theo hệ thống EMoney Design System:
- * Bước 1: Thông tin cá nhân (Họ, Tên, Ngày sinh, Nghề nghiệp)
+ * Bước 1: Thông tin cá nhân (Họ, Tên, Ngày sinh)
  * Bước 2: Thông tin liên hệ (Email, Số điện thoại)
  * Bước 3: Bảo mật (Mật khẩu, Xác nhận mật khẩu + Checklist thời gian thực)
  */
@@ -47,7 +52,6 @@ fun RegisterScreen(
     var firstName  by remember { mutableStateOf("") }
     var lastName   by remember { mutableStateOf("") }
     var birthday   by remember { mutableStateOf("") }
-    var occupation by remember { mutableStateOf("") }
 
     // Step 2: Contact Info
     var email by remember { mutableStateOf("") }
@@ -58,6 +62,11 @@ fun RegisterScreen(
     var confirmPassword by remember { mutableStateOf("") }
 
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val errStep1 = L.s("err_step1")
+    val errStep2 = L.s("err_step2")
+    val errPasswordMismatch = L.s("err_password_mismatch")
+    val errPasswordWeak = L.s("err_password_weak")
 
     val isLoading = uiState is RegisterUiState.Loading
 
@@ -76,7 +85,7 @@ fun RegisterScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFFF8F9FA))) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LoadingOverlay(isVisible = isLoading)
 
         Column(
@@ -99,7 +108,7 @@ fun RegisterScreen(
                         .size(40.dp)
                         .border(
                             width = 1.5.dp,
-                            color = Color(0xFFE5E7EB),
+                            color = MaterialTheme.colorScheme.outline,
                             shape = RoundedCornerShape(12.dp)
                         )
                         .clip(RoundedCornerShape(12.dp))
@@ -116,7 +125,7 @@ fun RegisterScreen(
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
                         contentDescription = "Quay lại",
-                        tint = Color(0xFF111827),
+                        tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -135,7 +144,7 @@ fun RegisterScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(2.dp)
-                            .background(if (currentStep > 1) Color(0xFF4ECDC4) else Color(0xFFE5E7EB))
+                            .background(if (currentStep > 1) Color(0xFF4ECDC4) else MaterialTheme.colorScheme.outline)
                     )
 
                     StepCircle(step = 2, currentStep = currentStep)
@@ -144,7 +153,7 @@ fun RegisterScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(2.dp)
-                            .background(if (currentStep > 2) Color(0xFF4ECDC4) else Color(0xFFE5E7EB))
+                            .background(if (currentStep > 2) Color(0xFF4ECDC4) else MaterialTheme.colorScheme.outline)
                     )
 
                     StepCircle(step = 3, currentStep = currentStep)
@@ -155,24 +164,24 @@ fun RegisterScreen(
 
             // ── Header Title & Subtitle ──────────────────────────────
             Text(
-                text = "Đăng ký",
+                text = L.s("register"),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.4).sp,
-                    color = Color(0xFF111827)
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = when (currentStep) {
-                    1 -> "Thông tin cá nhân"
-                    2 -> "Thông tin liên hệ"
-                    else -> "Bảo mật tài khoản"
+                    1 -> L.s("personal_info")
+                    2 -> L.s("contact_info")
+                    else -> L.s("security_info")
                 },
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = 14.sp,
-                    color = Color(0xFF6B7280)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
 
@@ -196,8 +205,7 @@ fun RegisterScreen(
                     1 -> Step1Content(
                         firstName = firstName, onFirstNameChange = { firstName = it; errorMessage = null },
                         lastName = lastName, onLastNameChange = { lastName = it; errorMessage = null },
-                        birthday = birthday, onBirthdayChange = { birthday = it; errorMessage = null },
-                        occupation = occupation, onOccupationChange = { occupation = it; errorMessage = null }
+                        birthday = birthday, onBirthdayChange = { birthday = it; errorMessage = null }
                     )
 
                     2 -> Step2Content(
@@ -248,34 +256,34 @@ fun RegisterScreen(
             // ── Navigation Buttons ────────────────────────────────────
             if (currentStep < 3) {
                 PrimaryButton(
-                    text = "Tiếp tục",
+                    text = L.s("continue_btn"),
                     onClick = {
                         when(currentStep) {
                             1 -> if (isStep1Valid) {
                                 errorMessage = null
                                 currentStep++
                             } else {
-                                errorMessage = "Vui lòng nhập đầy đủ họ tên và đúng định dạng ngày sinh"
+                                errorMessage = errStep1
                             }
                             2 -> if (isStep2Valid) {
                                 errorMessage = null
                                 currentStep++
                             } else {
-                                errorMessage = "Vui lòng nhập đúng email và số điện thoại (10 số)"
+                                errorMessage = errStep2
                             }
                         }
                     }
                 )
             } else {
                 PrimaryButton(
-                    text = "Hoàn tất đăng ký",
+                    text = L.s("finish_register"),
                     onClick = {
                         if (isStep3Valid) {
                             errorMessage = null
                             val fullName = "$lastName $firstName".trim()
                             viewModel.register(email, password, fullName.ifEmpty { null })
                         } else {
-                            errorMessage = if (password != confirmPassword) "Mật khẩu không khớp" else "Mật khẩu chưa đủ mạnh"
+                            errorMessage = if (password != confirmPassword) errPasswordMismatch else errPasswordWeak
                         }
                     },
                     isLoading = isLoading
@@ -291,12 +299,12 @@ fun RegisterScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Đã có tài khoản? ",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF6B7280))
+                    text = L.s("already_account"),
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 TextButton(onClick = onNavigateToLogin, contentPadding = PaddingValues(0.dp)) {
                     Text(
-                        text = "Đăng nhập ngay",
+                        text = L.s("login_now"),
                         style = MaterialTheme.typography.labelLarge.copy(
                             color = Primary,
                             fontWeight = FontWeight.Bold
@@ -324,12 +332,12 @@ private fun StepCircle(step: Int, currentStep: Int) {
                 when {
                     isCompleted -> Color(0xFF4ECDC4)
                     isActive -> Color(0xFF8B7FE8)
-                    else -> Color(0xFFF3F4F6)
+                    else -> MaterialTheme.colorScheme.surfaceVariant
                 }
             )
             .then(
                 if (isUpcoming) {
-                    Modifier.border(1.5.dp, Color(0xFFE5E7EB), CircleShape)
+                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
                 } else {
                     Modifier
                 }
@@ -348,7 +356,7 @@ private fun StepCircle(step: Int, currentStep: Int) {
                 text = step.toString(),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Bold,
-                    color = if (isActive) Color.White else Color(0xFF9CA3AF),
+                    color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp
                 )
             )
@@ -356,13 +364,36 @@ private fun StepCircle(step: Int, currentStep: Int) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Step1Content(
     firstName: String, onFirstNameChange: (String) -> Unit,
     lastName: String, onLastNameChange: (String) -> Unit,
-    birthday: String, onBirthdayChange: (String) -> Unit,
-    occupation: String, onOccupationChange: (String) -> Unit
+    birthday: String, onBirthdayChange: (String) -> Unit
 ) {
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    if (showDatePicker) {
+        val dpState = rememberDatePickerState(
+            initialSelectedDateMillis = System.currentTimeMillis()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    dpState.selectedDateMillis?.let {
+                        val sdf = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.US)
+                        onBirthdayChange(sdf.format(java.util.Date(it)))
+                    }
+                    showDatePicker = false
+                }) { Text(L.s("date_confirm")) }
+            },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(L.s("date_cancel")) } }
+        ) {
+            DatePicker(state = dpState)
+        }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -371,8 +402,8 @@ private fun Step1Content(
             EMoneyTextField(
                 value = lastName,
                 onValueChange = onLastNameChange,
-                label = "Họ",
-                placeholder = "Nhập họ",
+                label = L.s("last_name"),
+                placeholder = L.s("last_name_hint"),
                 leadingIcon = Icons.Default.Person,
                 modifier = Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(
@@ -383,8 +414,8 @@ private fun Step1Content(
             EMoneyTextField(
                 value = firstName,
                 onValueChange = onFirstNameChange,
-                label = "Tên",
-                placeholder = "Nhập tên",
+                label = L.s("first_name"),
+                placeholder = L.s("first_name_hint"),
                 leadingIcon = Icons.Default.Person,
                 modifier = Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(
@@ -395,40 +426,12 @@ private fun Step1Content(
         }
         EMoneyTextField(
             value = birthday,
-            onValueChange = { input ->
-                val clean = input.filter { it.isDigit() }
-                val formatted = buildString {
-                    for (i in clean.indices) {
-                        append(clean[i])
-                        if (i == 1 && clean.length > 2) {
-                            append('/')
-                        }
-                        if (i == 3 && clean.length > 4) {
-                            append('/')
-                        }
-                        if (length >= 10) break
-                    }
-                }
-                onBirthdayChange(formatted.take(10))
-            },
-            label = "Ngày sinh",
-            placeholder = "Ngày/Tháng/Năm (VD: 01/01/2000)",
+            onValueChange = { },
+            label = L.s("birthday"),
+            placeholder = L.s("birthday_hint"),
             leadingIcon = Icons.Default.CalendarMonth,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Next
-            )
-        )
-        EMoneyTextField(
-            value = occupation,
-            onValueChange = onOccupationChange,
-            label = "Nghề nghiệp",
-            placeholder = "Sinh viên, nhân viên văn phòng...",
-            leadingIcon = Icons.Default.Work,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Text,
-                imeAction = ImeAction.Done
-            )
+            readOnly = true,
+            onClick = { showDatePicker = true }
         )
     }
 }
@@ -442,7 +445,7 @@ private fun Step2Content(
         EMoneyTextField(
             value = email,
             onValueChange = onEmailChange,
-            label = "Email",
+            label = L.s("email"),
             placeholder = "example@gmail.com",
             leadingIcon = Icons.Default.Email,
             keyboardOptions = KeyboardOptions(
@@ -453,8 +456,8 @@ private fun Step2Content(
         EMoneyTextField(
             value = phone,
             onValueChange = { if (it.length <= 10) onPhoneChange(it) },
-            label = "Số điện thoại",
-            placeholder = "0912 345 678",
+            label = L.s("phone"),
+            placeholder = L.s("phone_hint"),
             leadingIcon = Icons.Default.Phone,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Phone,
@@ -474,8 +477,8 @@ private fun Step3Content(
         EMoneyTextField(
             value = password,
             onValueChange = onPasswordChange,
-            label = "Mật khẩu",
-            placeholder = "Nhập mật khẩu",
+            label = L.s("password"),
+            placeholder = L.s("password_hint"),
             leadingIcon = Icons.Default.Lock,
             isPassword = true,
             keyboardOptions = KeyboardOptions(
@@ -486,12 +489,12 @@ private fun Step3Content(
         EMoneyTextField(
             value = confirmPassword,
             onValueChange = onConfirmPasswordChange,
-            label = "Xác nhận mật khẩu",
-            placeholder = "Nhập lại mật khẩu",
+            label = L.s("confirm_password"),
+            placeholder = L.s("confirm_password_hint"),
             leadingIcon = Icons.Default.Lock,
             isPassword = true,
             isError = !passwordsMatch,
-            errorMessage = "Mật khẩu không khớp",
+            errorMessage = L.s("err_password_mismatch"),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done
@@ -510,15 +513,15 @@ private fun PasswordChecklist(password: String) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFFF9F8FF))
-            .border(1.5.dp, Color(0xFFEDE9FD), RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        PasswordRule(text = "Ít nhất 8 ký tự", met = password.length >= 8)
-        PasswordRule(text = "Có ít nhất 1 chữ hoa", met = password.any { it.isUpperCase() })
-        PasswordRule(text = "Có ít nhất 1 ký tự đặc biệt", met = password.any { !it.isLetterOrDigit() })
-        PasswordRule(text = "Có ít nhất 1 chữ số", met = password.any { it.isDigit() })
+        PasswordRule(text = L.s("pw_rule_length"), met = password.length >= 8)
+        PasswordRule(text = L.s("pw_rule_upper"), met = password.any { it.isUpperCase() })
+        PasswordRule(text = L.s("pw_rule_special"), met = password.any { !it.isLetterOrDigit() })
+        PasswordRule(text = L.s("pw_rule_digit"), met = password.any { it.isDigit() })
     }
 }
 
@@ -534,7 +537,7 @@ private fun PasswordRule(text: String, met: Boolean) {
                 .clip(CircleShape)
                 .background(if (met) Color(0xFF4ECDC4) else Color.Transparent)
                 .then(
-                    if (!met) Modifier.border(1.5.dp, Color(0xFFD1D5DB), CircleShape) else Modifier
+                    if (!met) Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape) else Modifier
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -551,7 +554,7 @@ private fun PasswordRule(text: String, met: Boolean) {
             text = text,
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontSize = 14.sp,
-                color = if (met) Color(0xFF111827) else Color(0xFF6B7280)
+                color = if (met) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
             )
         )
     }

@@ -53,7 +53,7 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val userName  = uiState.fullName.ifBlank { "Người dùng" }
     val userEmail = uiState.email
-    val userJob   = "Thành viên"
+    val userJob   = L.s("member")
 
     // Navigate to login after logout
     LaunchedEffect(uiState.loggedOut) {
@@ -169,15 +169,15 @@ fun SettingsScreen(
                         icon = Icons.Rounded.Palette,
                         label = L.s("theme"),
                         subtitle = when(uiState.theme) {
-                            "light" -> if (uiState.language == "vi") "Sáng" else "Light"
-                            "dark" -> if (uiState.language == "vi") "Tối" else "Dark"
-                            else -> if (uiState.language == "vi") "Theo hệ thống" else "System"
+                            "light" -> L.s("theme_light")
+                            "dark" -> L.s("theme_dark")
+                            else -> L.s("theme_system")
                         },
                         onClick = { showThemeDialog = true }
                     )
                     SettingsToggleItem(
                         icon = Icons.Rounded.NotificationsActive,
-                        label = "Thông báo",
+                        label = L.s("notifications"),
                         checked = notificationsEnabled,
                         onCheckedChange = { notificationsEnabled = it }
                     )
@@ -239,8 +239,8 @@ fun SettingsScreen(
 
     if (showThemeDialog) {
         SelectionDialog(
-            title = "Chọn giao diện",
-            options = listOf("system" to "Theo hệ thống", "light" to "Sáng", "dark" to "Tối"),
+            title = L.s("choose_theme"),
+            options = listOf("system" to L.s("theme_system"), "light" to L.s("theme_light"), "dark" to L.s("theme_dark")),
             currentValue = uiState.theme,
             onSelect = { viewModel.setTheme(it); showThemeDialog = false },
             onDismiss = { showThemeDialog = false }
@@ -249,7 +249,7 @@ fun SettingsScreen(
 
     if (showLangDialog) {
         SelectionDialog(
-            title = "Chọn ngôn ngữ",
+            title = L.s("choose_language"),
             options = listOf("vi" to "Tiếng Việt", "en" to "English"),
             currentValue = uiState.language,
             onSelect = {
@@ -264,7 +264,7 @@ fun SettingsScreen(
 
     if (showCurrencyDialog) {
         SelectionDialog(
-            title = "Chọn tiền tệ",
+            title = L.s("choose_currency"),
             options = listOf("VND" to "VND (₫)", "USD" to "USD ($)", "EUR" to "EUR (€)"),
             currentValue = uiState.currency,
             onSelect = { viewModel.setCurrency(it); showCurrencyDialog = false },
@@ -280,18 +280,18 @@ fun SettingsScreen(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(32.dp))
             },
-            title = { Text("Thông tin ứng dụng", style = MaterialTheme.typography.headlineSmall) },
+            title = { Text(L.s("app_info"), style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DialogInfoRow(icon = Icons.Rounded.Smartphone, text = "Tên: Spending App")
-                    DialogInfoRow(icon = Icons.Rounded.NewReleases, text = "Phiên bản: 1.0.0")
-                    DialogInfoRow(icon = Icons.Rounded.Code, text = "Phát triển bởi: Dev Team")
-                    DialogInfoRow(icon = Icons.Rounded.CalendarMonth, text = "Cập nhật: 05/2026")
+                    DialogInfoRow(icon = Icons.Rounded.Smartphone, text = "${L.s("name")}: Spending App")
+                    DialogInfoRow(icon = Icons.Rounded.NewReleases, text = "${L.s("version")}: 1.0.0")
+                    DialogInfoRow(icon = Icons.Rounded.Code, text = "${L.s("developed_by")}: Dev Team")
+                    DialogInfoRow(icon = Icons.Rounded.CalendarMonth, text = "${L.s("updated")}: 05/2026")
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showVersionDialog = false }) {
-                    Text("Đóng", color = MaterialTheme.colorScheme.primary)
+                    Text(L.s("close"), color = MaterialTheme.colorScheme.primary)
                 }
             },
             shape = RoundedCornerShape(24.dp),
@@ -307,18 +307,18 @@ fun SettingsScreen(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(32.dp))
             },
-            title = { Text("Chính sách bảo mật", style = MaterialTheme.typography.headlineSmall) },
+            title = { Text(L.s("privacy"), style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DialogInfoRow(icon = Icons.Rounded.Lock, text = "Dữ liệu của bạn được mã hóa và bảo vệ an toàn.")
-                    DialogInfoRow(icon = Icons.Rounded.VisibilityOff, text = "Chúng tôi không chia sẻ thông tin cá nhân với bên thứ ba.")
-                    DialogInfoRow(icon = Icons.Rounded.AdminPanelSettings, text = "Bạn có toàn quyền truy cập, sửa và xóa dữ liệu của mình.")
-                    DialogInfoRow(icon = Icons.Rounded.Email, text = "Liên hệ: support@spendingapp.vn", isSubtle = true)
+                    DialogInfoRow(icon = Icons.Rounded.Lock, text = L.s("privacy_desc_1"))
+                    DialogInfoRow(icon = Icons.Rounded.VisibilityOff, text = L.s("privacy_desc_2"))
+                    DialogInfoRow(icon = Icons.Rounded.AdminPanelSettings, text = L.s("privacy_desc_3"))
+                    DialogInfoRow(icon = Icons.Rounded.Email, text = "${L.s("contact")}: support@spendingapp.vn", isSubtle = true)
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showPrivacyDialog = false }) {
-                    Text("Đã hiểu", color = MaterialTheme.colorScheme.primary)
+                    Text(L.s("got_it"), color = MaterialTheme.colorScheme.primary)
                 }
             },
             shape = RoundedCornerShape(24.dp),
@@ -332,15 +332,15 @@ fun SettingsScreen(
             icon = {
                 Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = Expense, modifier = Modifier.size(32.dp))
             },
-            title = { Text("Đăng xuất?", style = MaterialTheme.typography.headlineSmall) },
-            text = { Text("Bạn có chắc muốn đăng xuất không?", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) },
+            title = { Text(L.s("logout_confirm_title"), style = MaterialTheme.typography.headlineSmall) },
+            text = { Text(L.s("logout_confirm_desc"), style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) },
             confirmButton = {
                 TextButton(onClick = { showLogoutDialog = false; viewModel.logout() }) {
-                    Text("Đăng xuất", color = Expense, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Text(L.s("logout"), color = Expense, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) { Text("Huỷ") }
+                TextButton(onClick = { showLogoutDialog = false }) { Text(L.s("cancel")) }
             },
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surface
@@ -405,7 +405,7 @@ private fun SelectionDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Đóng") }
+            TextButton(onClick = onDismiss) { Text(L.s("close")) }
         },
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surface

@@ -1,4 +1,4 @@
-﻿package com.example.ui_emoney.ui.screens.settings
+package com.example.ui_emoney.ui.screens.settings
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui_emoney.ui.components.PrimaryButton
 import com.example.ui_emoney.ui.components.AppTopBar
+import com.example.ui_emoney.utils.L
 
 @Composable
 fun ChangePasswordScreen(
@@ -29,7 +30,7 @@ fun ChangePasswordScreen(
     var newVisible by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { AppTopBar(title = "Đổi mật khẩu", onBackClick = onBack) },
+        topBar = { AppTopBar(title = L.s("change_password"), onBackClick = onBack) },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
@@ -42,7 +43,7 @@ fun ChangePasswordScreen(
             PasswordField(
                 value = oldPassword,
                 onValueChange = { oldPassword = it },
-                label = "Mật khẩu hiện tại",
+                label = L.s("change_pw_current"),
                 visible = oldVisible,
                 onToggleVisibility = { oldVisible = !oldVisible }
             )
@@ -52,7 +53,7 @@ fun ChangePasswordScreen(
             PasswordField(
                 value = newPassword,
                 onValueChange = { newPassword = it },
-                label = "Mật khẩu mới",
+                label = L.s("change_pw_new"),
                 visible = newVisible,
                 onToggleVisibility = { newVisible = !newVisible }
             )
@@ -60,7 +61,7 @@ fun ChangePasswordScreen(
             PasswordField(
                 value = confirmPassword,
                 onValueChange = { confirmPassword = it },
-                label = "Xác nhận mật khẩu mới",
+                label = L.s("change_pw_confirm"),
                 visible = newVisible,
                 onToggleVisibility = { newVisible = !newVisible }
             )
@@ -68,7 +69,7 @@ fun ChangePasswordScreen(
             Spacer(Modifier.weight(1f))
 
             PrimaryButton(
-                text = "Cập nhật mật khẩu",
+                text = L.s("change_pw_update"),
                 onClick = { 
                     viewModel.changePassword(oldPassword, newPassword)
                     onBack() 

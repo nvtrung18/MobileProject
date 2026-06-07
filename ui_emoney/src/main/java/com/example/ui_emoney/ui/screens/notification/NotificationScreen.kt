@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui_emoney.data.network.model.NotificationResponse
 import com.example.ui_emoney.ui.components.*
 import com.example.ui_emoney.ui.theme.*
+import com.example.ui_emoney.utils.L
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 
@@ -35,7 +36,7 @@ fun NotificationScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Thông báo",
+                title = L.s("notifications"),
                 onBackClick = onBack,
                 actions = {
                     if (unreadCount > 0) {
@@ -43,7 +44,7 @@ fun NotificationScreen(
                             notifications.filter { !it.readStatus }
                                 .forEach { viewModel.markRead(it.id) }
                         }) {
-                            Text("Đọc tất cả", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                            Text(L.s("read_all"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
@@ -57,7 +58,7 @@ fun NotificationScreen(
             }
         } else if (notifications.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                EmptyState(icon = Icons.Default.Notifications, title = "Không có thông báo", subtitle = "Bạn đã đọc tất cả thông báo")
+                EmptyState(icon = Icons.Default.Notifications, title = L.s("no_notifications"), subtitle = L.s("all_notifications_read"))
             }
         } else {
             LazyColumn(
@@ -72,7 +73,7 @@ fun NotificationScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Chưa đọc", style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                            Text(L.s("unread"), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                             Box(
                                 modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
@@ -88,7 +89,7 @@ fun NotificationScreen(
                 val read = notifications.filter { it.readStatus }
                 if (read.isNotEmpty()) {
                     item {
-                        Text("Đã đọc", style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), modifier = Modifier.padding(top = 8.dp))
+                        Text(L.s("read"), style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), modifier = Modifier.padding(top = 8.dp))
                     }
                     items(read, key = { it.id }) { notif ->
                         NotificationCard(notification = notif, onClick = {})

@@ -1,4 +1,4 @@
-﻿package com.example.ui_emoney.ui.screens.transaction
+package com.example.ui_emoney.ui.screens.transaction
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
@@ -60,6 +60,14 @@ fun AddEditTransactionScreen(
     val settingsStore = remember { com.example.ui_emoney.data.AppDependencies.getSettingsStore() }
     val currency by settingsStore.currency.collectAsState(initial = "VND")
 
+    // Localized amount error strings (must be computed in composable scope)
+    val amountErrors = mapOf(
+        "err_amount_empty"   to L.s("err_amount_empty"),
+        "err_amount_invalid" to L.s("err_amount_invalid"),
+        "err_amount_zero"    to L.s("err_amount_zero"),
+        "err_amount_over"    to L.s("err_amount_over")
+    )
+
     // ── Load existing transaction for edit ────────────────────────────────────
     LaunchedEffect(txId) {
         if (txId != null) viewModel.loadTransaction(txId)
@@ -102,7 +110,7 @@ fun AddEditTransactionScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = if (isEdit) "Chỉnh sửa giao dịch" else "Thêm giao dịch",
+                title = if (isEdit) L.s("edit_transaction") else L.s("add_transaction"),
                 onBackClick = onBack,
                 actions = {
                     if (isEdit) {
@@ -205,16 +213,16 @@ fun AddEditTransactionScreen(
                     PrimaryButton(
                         text = L.s("save"),
                         onClick = {
-                            validateAmount(amount).also { amountError = it }.let { err ->
-                                if (err.isEmpty()) viewModel.save(
-                                    id = txId,
-                                    amount = amount.toDouble(),
-                                    type = if (isExpense) "EXPENSE" else "INCOME",
-                                    date = date,
-                                    categoryId = selectedCatId,
-                                    note = note
-                                )
-                            }
+                            val key = validateAmount(amount)
+                            amountError = amountErrors[key] ?: key
+                            if (key.isEmpty()) viewModel.save(
+                                id = txId,
+                                amount = amount.toDouble(),
+                                type = if (isExpense) "EXPENSE" else "INCOME",
+                                date = date,
+                                categoryId = selectedCatId,
+                                note = note
+                            )
                         },
                         modifier = Modifier.weight(1f),
                         isLoading = isLoading
@@ -230,16 +238,16 @@ fun AddEditTransactionScreen(
                 PrimaryButton(
                     text = L.s("save"),
                     onClick = {
-                        validateAmount(amount).also { amountError = it }.let { err ->
-                            if (err.isEmpty()) viewModel.save(
-                                id = null,
-                                amount = amount.toDouble(),
-                                type = if (isExpense) "EXPENSE" else "INCOME",
-                                date = date,
-                                categoryId = selectedCatId,
-                                note = note
-                            )
-                        }
+                        val key = validateAmount(amount)
+                        amountError = amountErrors[key] ?: key
+                        if (key.isEmpty()) viewModel.save(
+                            id = null,
+                            amount = amount.toDouble(),
+                            type = if (isExpense) "EXPENSE" else "INCOME",
+                            date = date,
+                            categoryId = selectedCatId,
+                            note = note
+                        )
                     },
                     isLoading = isLoading
                 )
@@ -264,7 +272,7 @@ fun AddEditTransactionScreen(
                         date = LocalDate.ofEpochDay(it / 86_400_000L)
                     }
                     showDatePicker = false
-                }) { Text("Chọn") }
+                }) { Text(L.s("date_confirm")) }
             },
             dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(L.s("cancel")) } }
         ) {
@@ -277,14 +285,14 @@ fun AddEditTransactionScreen(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             icon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = Expense, modifier = Modifier.size(32.dp)) },
-            title = { Text("Xóa giao dịch?", style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface)) },
-            text = { Text("Bạn không thể hoàn tác hành động này.", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) },
+            title = { Text(L.s("delete_transaction"), style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface)) },
+            text = { Text(L.s("delete_tx_desc"), style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteDialog = false
                     txId?.let { viewModel.delete(it) }
                 }) {
-                    Text("Xóa", color = Expense, fontWeight = FontWeight.SemiBold)
+                    Text(L.s("delete"), color = Expense, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text(L.s("cancel")) } },
@@ -295,10 +303,10 @@ fun AddEditTransactionScreen(
 }
 
 private fun validateAmount(amount: String): String = when {
-    amount.isEmpty()                  -> "Vui lòng nhập số tiền"
-    amount.toLongOrNull() == null     -> "Số tiền không hợp lệ"
-    amount.toLong() <= 0              -> "Vui lòng nhập số tiền hợp lệ"
-    amount.toLong() > 999_999_999_999 -> "Số tiền vượt quá giới hạn"
+    amount.isEmpty()                  -> "err_amount_empty"
+    amount.toLongOrNull() == null     -> "err_amount_invalid"
+    amount.toLong() <= 0              -> "err_amount_zero"
+    amount.toLong() > 999_999_999_999 -> "err_amount_over"
     else                              -> ""
 }
 
@@ -343,7 +351,7 @@ private fun AmountInputSection(amount: String, onAmountChange: (String) -> Unit,
         ) {
             // Label
             Text(
-                text = "Số tiền",
+                text = L.s("amount_label"),
                 style = MaterialTheme.typography.labelMedium.copy(
                     color = accentColor,
                     fontWeight = FontWeight.SemiBold
@@ -391,7 +399,7 @@ private fun AmountInputSection(amount: String, onAmountChange: (String) -> Unit,
                     ) {
                         if (amount.isEmpty()) {
                             Text(
-                                text = "Nhập số tiền...",
+                                text = L.s("amount_hint"),
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                                     textAlign = TextAlign.Center

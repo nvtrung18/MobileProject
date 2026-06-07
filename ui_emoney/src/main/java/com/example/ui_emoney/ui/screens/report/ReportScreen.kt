@@ -60,7 +60,7 @@ fun ReportScreen(
     val settingsStore = remember { com.example.ui_emoney.data.AppDependencies.getSettingsStore() }
     val currency by settingsStore.currency.collectAsState(initial = "VND")
 
-    val periods = listOf("Tuần", "Tháng", "Năm")
+    val periods = listOf(L.s("week"), L.s("month"), L.s("year"))
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
@@ -105,7 +105,7 @@ fun ReportScreen(
                 Box(Modifier.padding(horizontal = 20.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SummaryCard(
-                            label    = "Thu nhập",
+                            label    = L.s("income"),
                             amount   = uiState.totalIncome.toLong(),
                             color    = Income,
                             bgColor  = Color(0xFFE0F5F0),
@@ -114,7 +114,7 @@ fun ReportScreen(
                             modifier = Modifier.weight(1f)
                         )
                         SummaryCard(
-                            label    = "Chi tiêu",
+                            label    = L.s("expense"),
                             amount   = uiState.totalExpense.toLong(),
                             color    = Expense,
                             bgColor  = Color(0xFFFDF0ED),
@@ -147,7 +147,7 @@ fun ReportScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "Xu hướng chi tiêu",
+                                    L.s("trend"),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                 )
                                 ChartTypeToggle(
@@ -173,9 +173,9 @@ fun ReportScreen(
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                LegendDot(color = Income,  label = "Thu nhập")
+                                LegendDot(color = Income,  label = L.s("income"))
                                 Spacer(Modifier.width(16.dp))
-                                LegendDot(color = Color(0xFF8F94FB), label = "Chi tiêu")
+                                LegendDot(color = Color(0xFF8F94FB), label = L.s("expense"))
                             }
                         }
                     }
@@ -188,7 +188,7 @@ fun ReportScreen(
                     AppCard {
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Text(
-                                "Danh mục",
+                                L.s("category"),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                             when {
@@ -209,7 +209,7 @@ fun ReportScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            "Không có dữ liệu",
+                                            L.s("no_data"),
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -291,7 +291,7 @@ private fun ReportHeader(
             )
         }
         Text(
-            text = "Báo cáo",
+            text = L.s("reports"),
             modifier = Modifier
                 .weight(1f)
                 .padding(start = 12.dp),
@@ -413,7 +413,7 @@ private fun SummaryCard(
 private fun BalanceCard(balance: Double, currency: String) {
     val positive = balance >= 0
     val color    = if (positive) Income else Expense
-    val statusText = if (positive) "Khá" else "Thấp"
+    val statusText = if (positive) L.s("balance_good") else L.s("balance_low")
     val statusIcon = if (positive) Icons.Default.TrendingUp else Icons.Default.TrendingDown
 
     Surface(
@@ -429,7 +429,7 @@ private fun BalanceCard(balance: Double, currency: String) {
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Số dư cuối kỳ",
+                    L.s("final_balance"),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -495,7 +495,7 @@ private fun ChartTypeToggle(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Cột",
+                text = L.s("chart_bar"),
                 style = MaterialTheme.typography.labelMedium.copy(
                     color = if (selectedType == ChartType.BAR) Color.White else Color(0xFF8C8AAA),
                     fontWeight = FontWeight.Bold
@@ -511,7 +511,7 @@ private fun ChartTypeToggle(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Đường",
+                text = L.s("chart_line"),
                 style = MaterialTheme.typography.labelMedium.copy(
                     color = if (selectedType == ChartType.LINE) Color.White else Color(0xFF8C8AAA),
                     fontWeight = FontWeight.Bold
@@ -728,7 +728,7 @@ private fun EmptyChart() {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            "Không có dữ liệu",
+            L.s("no_data"),
             style = MaterialTheme.typography.bodySmall.copy(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -755,7 +755,7 @@ private fun ErrorBanner(message: String, onRetry: () -> Unit) {
             overflow = TextOverflow.Ellipsis
         )
         TextButton(onClick = onRetry) {
-            Text("Thử lại", color = Expense, style = MaterialTheme.typography.labelMedium)
+            Text(L.s("retry"), color = Expense, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -864,27 +864,27 @@ private fun ExportDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Xuất dữ liệu", style = MaterialTheme.typography.headlineSmall)
+            Text(L.s("export_data"), style = MaterialTheme.typography.headlineSmall)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Chọn định dạng file bạn muốn xuất:",
+                    L.s("export_format_desc"),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
                 ExportOption(
                     icon     = Icons.Default.TableChart,
-                    label    = "Xuất file Excel (.xlsx)",
-                    subtitle = "Dữ liệu dạng bảng, dễ chỉnh sửa",
+                    label    = L.s("export_excel"),
+                    subtitle = L.s("export_excel_desc"),
                     color    = Income,
                     onClick  = onExportExcel
                 )
                 ExportOption(
                     icon     = Icons.Default.PictureAsPdf,
-                    label    = "Xuất file PDF",
-                    subtitle = "Báo cáo hoàn chỉnh, dùng để in",
+                    label    = L.s("export_pdf"),
+                    subtitle = L.s("export_pdf_desc"),
                     color    = Expense,
                     onClick  = onExportPDF
                 )
@@ -892,7 +892,7 @@ private fun ExportDialog(
         },
         confirmButton  = {},
         dismissButton  = {
-            TextButton(onClick = onDismiss) { Text("Hủy") }
+            TextButton(onClick = onDismiss) { Text(L.s("cancel")) }
         },
         shape          = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surface

@@ -146,7 +146,7 @@ fun DashboardScreen(
             } else if (uiState.recentTransactions.isEmpty()) {
                 item {
                     Box(Modifier.padding(horizontal = 20.dp)) {
-                        EmptyState(icon = Icons.Default.AccountBalanceWallet, title = L.s("no_tx"), subtitle = "+ để thêm")
+                        EmptyState(icon = Icons.Default.AccountBalanceWallet, title = L.s("no_tx"), subtitle = L.s("add_shortcut"))
                     }
                 }
             } else {
@@ -254,7 +254,7 @@ private fun DashboardHeader(
                 }
                 Column {
                     Text(
-                        text = "Xin chào 👋",
+                        text = L.s("welcome"),
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = Color.White.copy(alpha = 0.8f)
                         )
@@ -309,7 +309,7 @@ private fun DashboardHeader(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "TỔNG SỐ DƯ",
+                text = L.s("total_balance").uppercase(),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     color = Color.White.copy(alpha = 0.8f),
                     fontWeight = FontWeight.Medium,
@@ -352,7 +352,7 @@ private fun DashboardHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             SummaryCard(
-                label = "THU NHẬP",
+                label = L.s("income").uppercase(),
                 amount = totalIncome,
                 icon = Icons.Default.TrendingUp,
                 iconColor = Color(0xFF55E6C1),
@@ -360,7 +360,7 @@ private fun DashboardHeader(
                 modifier = Modifier.weight(1f)
             )
             SummaryCard(
-                label = "CHI TIÊU",
+                label = L.s("expense").uppercase(),
                 amount = totalExpense,
                 icon = Icons.Default.TrendingDown,
                 iconColor = Color(0xFFFF7675),
@@ -450,18 +450,18 @@ private fun QuickActionsRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         QuickActionCardNew(
-            title = "Ngân sách",
-            description = "Kiểm soát chi tiêu hằng ngày",
-            actionText = "Xem ngay",
+            title = L.s("budgets"),
+            description = L.s("budget_desc"),
+            actionText = L.s("view_now"),
             icon = Icons.Default.AccountBalanceWallet,
             iconBgColor = Color(0xFF6C5CE7),
             modifier = Modifier.weight(1f),
             onClick = onBudgetClick
         )
         QuickActionCardNew(
-            title = "Lịch sử",
-            description = "Toàn bộ giao dịch của bạn",
-            actionText = "Xem ngay",
+            title = L.s("history"),
+            description = L.s("history_desc"),
+            actionText = L.s("view_now"),
             icon = Icons.Default.History,
             iconBgColor = Color(0xFF00CEC9),
             modifier = Modifier.weight(1f),
@@ -480,11 +480,7 @@ private fun QuickActionCardNew(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val iconBrush = if (title == "Ngân sách") {
-        Brush.verticalGradient(listOf(Color(0xFF8C7CEE), Color(0xFF6C5CE7)))
-    } else {
-        Brush.verticalGradient(listOf(Color(0xFF74B9FF), Color(0xFF00CEC9)))
-    }
+    val iconBrush = Brush.verticalGradient(listOf(iconBgColor.copy(alpha = 0.7f), iconBgColor))
 
     Card(
         modifier = modifier

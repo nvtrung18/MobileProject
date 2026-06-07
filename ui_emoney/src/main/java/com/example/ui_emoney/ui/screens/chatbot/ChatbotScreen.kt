@@ -1,4 +1,4 @@
-﻿package com.example.ui_emoney.ui.screens.chatbot
+package com.example.ui_emoney.ui.screens.chatbot
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui_emoney.ui.components.*
 import com.example.ui_emoney.ui.theme.*
+import com.example.ui_emoney.utils.L
 import java.util.UUID
 
 /**
@@ -81,12 +82,8 @@ fun ChatbotScreen(
     val isTyping  by viewModel.isTyping.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
-    val quickPrompts = listOf(
-        "Hôm nay tôi chi bao nhiêu?",
-        "Ăn trưa 50k",
-        "Tháng này tiết kiệm được bao nhiêu?",
-        "Gợi ý cắt giảm chi tiêu"
-    )
+    val quickPromptKeys = listOf("chat_prompt1", "chat_prompt2", "chat_prompt3", "chat_prompt4")
+    val quickPrompts = quickPromptKeys.map { L.s(it) }
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
@@ -120,7 +117,7 @@ fun ChatbotScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Bạn có thể hỏi mình:",
+                            text = L.s("chat_you_can_ask"),
                             style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center
@@ -151,7 +148,7 @@ fun ChatbotScreen(
                                 BotBubble(
                                     message = ChatMessage(
                                         id = msg.id + "_text",
-                                        content = "Mình đã nhận diện được giao dịch của bạn:",
+                                        content = L.s("chat_tx_recognized"),
                                         type = MessageType.BOT,
                                         timestamp = msg.timestamp
                                     )
@@ -224,7 +221,7 @@ private fun ChatTopBar(onBack: () -> Unit) {
                     }
                     Column {
                         Text(
-                            "AI Hỗ trợ",
+                            L.s("chat_ai_assistant"),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
@@ -241,7 +238,7 @@ private fun ChatTopBar(onBack: () -> Unit) {
                                     .background(Color(0xFF00FFCC))
                             )
                             Text(
-                                "Đang hoạt động",
+                                L.s("chat_online"),
                                 style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.8f))
                             )
                         }
@@ -419,7 +416,7 @@ private fun TransactionSuggestionCard(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "ĐỀ XUẤT GIAO DỊCH",
+                        text = L.s("chat_suggestion"),
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold
@@ -456,7 +453,7 @@ private fun TransactionSuggestionCard(
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.White)
                             Spacer(Modifier.width(4.dp))
-                            Text("Đồng ý", style = MaterialTheme.typography.labelMedium.copy(color = Color.White))
+                            Text(L.s("chat_accept"), style = MaterialTheme.typography.labelMedium.copy(color = Color.White))
                         }
 
                         OutlinedButton(
@@ -470,7 +467,7 @@ private fun TransactionSuggestionCard(
                         ) {
                             Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFE17055))
                             Spacer(Modifier.width(4.dp))
-                            Text("Từ chối", style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFFE17055)))
+                            Text(L.s("chat_decline"), style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFFE17055)))
                         }
                     }
                 }
@@ -544,7 +541,7 @@ private fun ChatInputBar(
                 value = text,
                 onValueChange = onTextChange,
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("Nhập tin nhắn...", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
+                placeholder = { Text(L.s("chat_input_hint"), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
                 maxLines = 4,
                 shape = RoundedCornerShape(24.dp),
                 colors = OutlinedTextFieldDefaults.colors(
