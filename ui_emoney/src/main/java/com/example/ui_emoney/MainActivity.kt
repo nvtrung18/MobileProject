@@ -1,4 +1,4 @@
-﻿package com.example.ui_emoney
+package com.example.ui_emoney
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         AppDependencies.init(applicationContext)
         val settingsStore = AppDependencies.getSettingsStore()
         
+        com.example.ui_emoney.utils.CurrencyManager.fetchExchangeRates()
         setupNotifications()
         syncFcmToken()
 
@@ -47,7 +48,7 @@ class MainActivity : ComponentActivity() {
             val langState = settingsStore.language.collectAsState(initial = "vi")
             
             // Set Locale (UX part)
-            val locale = java.util.Locale(langState.value)
+            val locale = java.util.Locale.forLanguageTag(langState.value)
             java.util.Locale.setDefault(locale)
             val config = resources.configuration
             config.setLocale(locale)

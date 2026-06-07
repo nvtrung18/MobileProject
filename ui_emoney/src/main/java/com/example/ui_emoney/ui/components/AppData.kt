@@ -1,4 +1,4 @@
-﻿package com.example.ui_emoney.ui.components
+package com.example.ui_emoney.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -53,25 +53,47 @@ val savingPresets = listOf(
 )
 
 fun formatAmount(amountVnd: Long, currency: String = "VND"): String {
-    val rate = 25000.0
-    val converted = if (currency == "USD") amountVnd / rate else amountVnd.toDouble()
-    val symbol = if (currency == "USD") "$" else "đ"
+    val converted = com.example.ui_emoney.utils.CurrencyManager.convert(amountVnd.toDouble(), currency)
+    val symbol = when (currency) {
+        "USD" -> "$"
+        "EUR" -> "€"
+        else -> "đ"
+    }
     val amt = converted.toLong()
     return when {
-        amt >= 1_000_000_000 -> String.format("%.1fB %s", converted / 1_000_000_000, symbol)
-        amt >= 1_000_000 -> String.format("%.1fM %s", converted / 1_000_000, symbol)
-        amt >= 1_000 -> String.format("%.1fK %s", converted / 1_000, symbol)
-        else -> if (currency == "VND") String.format("%,d đ", amt).replace(',', '.') else String.format("$%.2f", converted)
+        amt >= 1_000_000_000 -> {
+            val value = converted / 1_000_000_000
+            if (currency == "VND") String.format("%.1fB %s", value, symbol)
+            else String.format("%s%.1fB", symbol, value)
+        }
+        amt >= 1_000_000 -> {
+            val value = converted / 1_000_000
+            if (currency == "VND") String.format("%.1fM %s", value, symbol)
+            else String.format("%s%.1fM", symbol, value)
+        }
+        amt >= 1_000 -> {
+            val value = converted / 1_000
+            if (currency == "VND") String.format("%.1fK %s", value, symbol)
+            else String.format("%s%.1fK", symbol, value)
+        }
+        else -> {
+            if (currency == "VND") {
+                String.format("%,d đ", amt).replace(',', '.')
+            } else {
+                String.format("%s%.2f", symbol, converted)
+            }
+        }
     }
 }
 
 fun formatAmountFull(amountVnd: Long, currency: String = "VND"): String {
-    val rate = 25000.0
-    val converted = if (currency == "USD") amountVnd / rate else amountVnd.toDouble()
-    return if (currency == "USD") {
-        String.format("$%,.2f", converted)
-    } else {
-        val formatted = String.format("%,d", amountVnd).replace(',', '.')
-        "$formatted đ"
+    val converted = com.example.ui_emoney.utils.CurrencyManager.convert(amountVnd.toDouble(), currency)
+    return when (currency) {
+        "USD" -> String.format("$%,.2f", converted)
+        "EUR" -> String.format("€%,.2f", converted)
+        else -> {
+            val formatted = String.format("%,d", amountVnd).replace(',', '.')
+            "$formatted đ"
+        }
     }
 }

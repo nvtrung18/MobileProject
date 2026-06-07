@@ -1,6 +1,9 @@
 package com.example.ui_emoney.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -61,7 +64,9 @@ fun EMoneyTextField(
     isPassword: Boolean = false,
     isError: Boolean = false,
     errorMessage: String = "",
-    singleLine: Boolean = true
+    singleLine: Boolean = true,
+    readOnly: Boolean = false,
+    onClick: (() -> Unit)? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -70,7 +75,7 @@ fun EMoneyTextField(
         targetValue = when {
             isError -> Expense
             isFocused -> Primary
-            else -> Color(0xFFE5E7EB)
+            else -> MaterialTheme.colorScheme.outline
         },
         label = "focusBorderColor"
     )
@@ -89,62 +94,76 @@ fun EMoneyTextField(
             )
         }
 
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { isFocused = it.isFocused },
-            placeholder = {
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF9CA3AF)
-                )
-            },
-            leadingIcon = if (leadingIcon != null) {
-                {
-                    Icon(
-                        imageVector = leadingIcon,
-                        contentDescription = null,
-                        tint = if (isFocused) Primary else Color(0xFF9CA3AF)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused },
+                readOnly = readOnly || onClick != null,
+                placeholder = {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF9CA3AF)
                     )
-                }
-            } else null,
-            trailingIcon = if (isPassword) {
-                {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                },
+                leadingIcon = if (leadingIcon != null) {
+                    {
                         Icon(
-                            imageVector = if (passwordVisible) Icons.Filled.VisibilityOff
-                            else Icons.Filled.Visibility,
-                            contentDescription = if (passwordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
-                            tint = Color(0xFF9CA3AF)
+                            imageVector = leadingIcon,
+                            contentDescription = null,
+                            tint = if (isFocused) Primary else Color(0xFF9CA3AF)
                         )
                     }
-                }
-            } else trailingIcon,
-            isError = isError,
-            visualTransformation = if (isPassword && !passwordVisible)
-                PasswordVisualTransformation()
-            else
-                VisualTransformation.None,
-            keyboardOptions = keyboardOptions,
-            singleLine = singleLine,
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = borderColor,
-                unfocusedBorderColor = borderColor,
-                errorBorderColor = Expense,
-                focusedTextColor = Color(0xFF111827),
-                unfocusedTextColor = Color(0xFF111827),
-                focusedPlaceholderColor = Color(0xFF9CA3AF),
-                unfocusedPlaceholderColor = Color(0xFF9CA3AF),
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                errorContainerColor = Color.Transparent,
-                cursorColor = Primary
+                } else null,
+                trailingIcon = if (isPassword) {
+                    {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                imageVector = if (passwordVisible) Icons.Filled.VisibilityOff
+                                else Icons.Filled.Visibility,
+                                contentDescription = if (passwordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
+                                tint = Color(0xFF9CA3AF)
+                            )
+                        }
+                    }
+                } else trailingIcon,
+                isError = isError,
+                visualTransformation = if (isPassword && !passwordVisible)
+                    PasswordVisualTransformation()
+                else
+                    VisualTransformation.None,
+                keyboardOptions = keyboardOptions,
+                singleLine = singleLine,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = borderColor,
+                    unfocusedBorderColor = borderColor,
+                    errorBorderColor = Expense,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedPlaceholderColor = Color(0xFF9CA3AF),
+                    unfocusedPlaceholderColor = Color(0xFF9CA3AF),
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    errorContainerColor = Color.Transparent,
+                    cursorColor = Primary
+                )
             )
-        )
+
+            if (onClick != null) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { onClick() }
+                )
+            }
+        }
 
         // Error message
         if (isError && errorMessage.isNotEmpty()) {

@@ -1,4 +1,4 @@
-﻿package com.example.ui_emoney.ui.screens.budget
+package com.example.ui_emoney.ui.screens.budget
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,7 +77,7 @@ fun BudgetScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = if (L.isVi()) "Ngân sách" else "Budgets",
+                title = L.s("budgets"),
                 onBackClick = onBack
             )
         },
@@ -170,11 +170,11 @@ private fun PeriodSelector(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    if (L.isVi()) "Tháng $month/$year" else "Month $month/$year",
+                    "${L.s("budget_period")} $month/$year",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    if (L.isVi()) "Ngân sách chỉ đặt giới hạn, không cộng vào số dư" else "Budgets set limits, they do not add to balance",
+                    L.s("budget_note"),
                     style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
@@ -203,7 +203,7 @@ private fun BudgetSummaryCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                if (L.isVi()) "Theo dõi giới hạn chi tiêu" else "Spending limit tracker",
+                L.s("budget_tracker"),
                 style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
             Text(
@@ -222,19 +222,19 @@ private fun BudgetSummaryCard(
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    "Đã chi: ${percent.toInt()}%",
+                    "${L.s("budget_spent")}: ${percent.toInt()}%",
                     style = MaterialTheme.typography.labelSmall.copy(color = spentColor)
                 )
                 Text(
-                    "Giới hạn: ${formatAmountFull(totalLimit.toLong(), currency)}",
+                    "${L.s("budget_limit")}: ${formatAmountFull(totalLimit.toLong(), currency)}",
                     style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
             Text(
                 when {
-                    totalLimit <= 0 -> "Chưa có ngân sách trong tháng này"
-                    totalRemaining >= 0 -> "Còn lại: ${formatAmountFull(totalRemaining.toLong(), currency)}"
-                    else -> "Vượt giới hạn: ${formatAmountFull((-totalRemaining).toLong(), currency)}"
+                    totalLimit <= 0 -> L.s("budget_none")
+                    totalRemaining >= 0 -> "${L.s("budget_remaining")}: ${formatAmountFull(totalRemaining.toLong(), currency)}"
+                    else -> "${L.s("budget_over")}: ${formatAmountFull((-totalRemaining).toLong(), currency)}"
                 },
                 style = MaterialTheme.typography.labelMedium.copy(
                     color = if (isOver) Expense else Income,
@@ -283,7 +283,7 @@ private fun BudgetCard(
                         )
                     )
                     Text(
-                        "Tháng ${budget.month}/${budget.year}",
+                        "${L.s("budget_period")} ${budget.month}/${budget.year}",
                         style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
@@ -312,9 +312,9 @@ private fun BudgetCard(
         }
         Text(
             if (isOver) {
-                "${percent.toInt()}% đã dùng · vượt ${formatAmountFull((spent - limit).toLong(), currency)}"
+                "${percent.toInt()}% ${L.s("budget_used")} · ${L.s("budget_over_label")} ${formatAmountFull((spent - limit).toLong(), currency)}"
             } else {
-                "${percent.toInt()}% đã dùng · còn ${formatAmountFull(remaining.toLong(), currency)}"
+                "${percent.toInt()}% ${L.s("budget_used")} · ${L.s("budget_remain_label")} ${formatAmountFull(remaining.toLong(), currency)}"
             },
             style = MaterialTheme.typography.labelSmall.copy(
                 color = statusColor,
@@ -333,9 +333,9 @@ private fun EmptyBudgetState() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Chưa có ngân sách", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text(L.s("budget_empty_title"), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
             Text(
-                "Tạo giới hạn cho từng danh mục để app tự tính đã chi, còn lại và cảnh báo khi vượt.",
+                L.s("budget_empty_desc"),
                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
         }
@@ -357,7 +357,7 @@ private fun AddBudgetCard(onClick: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(
-                if (L.isVi()) "Tạo giới hạn ngân sách" else "Create budget limit",
+                L.s("budget_create"),
                 style = MaterialTheme.typography.labelLarge.copy(
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold

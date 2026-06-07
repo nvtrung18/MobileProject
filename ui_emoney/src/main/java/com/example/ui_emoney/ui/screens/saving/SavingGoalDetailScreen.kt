@@ -54,7 +54,7 @@ fun SavingGoalDetailScreen(
 
     if (goal == null) {
         Scaffold(
-            topBar = { AppTopBar(title = "Đang tải...", onBackClick = onBack) }
+            topBar = { AppTopBar(title = L.s("loading"), onBackClick = onBack) }
         ) { p ->
             Box(Modifier.fillMaxSize().padding(p), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
@@ -77,7 +77,7 @@ fun SavingGoalDetailScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            "Chi tiết mục tiêu",
+                            L.s("goal_detail"),
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
@@ -143,7 +143,7 @@ fun SavingGoalDetailScreen(
                             )
                         }
                         Text(
-                            text = "$daysRemaining ngày còn lại",
+                            text = "$daysRemaining " + L.s("days_remaining"),
                             style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -170,7 +170,7 @@ fun SavingGoalDetailScreen(
                 SavingGradientProgressBar(percentage = progress)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "${goal.progressPercent.toInt()}% hoàn thành",
+                    text = "${goal.progressPercent.toInt()}% " + L.s("completed_percent"),
                     style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
@@ -179,7 +179,7 @@ fun SavingGoalDetailScreen(
             AppCard {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        text = "Cập nhật số tiền",
+                        text = L.s("update_amount"),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     
@@ -190,7 +190,7 @@ fun SavingGoalDetailScreen(
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
                             Text(
-                                "Nhập số tiền",
+                                L.s("enter_amount"),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                             )
                         },
@@ -219,7 +219,7 @@ fun SavingGoalDetailScreen(
                     )
 
                     Text(
-                        text = "Số dư hiện tại: " + formatAmountFull(goal.savedAmount.toLong(), currency) + " đ",
+                        text = L.s("current_saved_balance") + ": " + formatAmountFull(goal.savedAmount.toLong(), currency) + " đ",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold
@@ -252,7 +252,7 @@ fun SavingGoalDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                                Text("Thêm tiền", style = MaterialTheme.typography.labelLarge.copy(color = Color.White, fontWeight = FontWeight.Bold))
+                                Text(L.s("add_money"), style = MaterialTheme.typography.labelLarge.copy(color = Color.White, fontWeight = FontWeight.Bold))
                             }
                         }
 
@@ -277,7 +277,7 @@ fun SavingGoalDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Default.Remove, contentDescription = null, tint = Color(0xFFE17055), modifier = Modifier.size(16.dp))
-                                Text("Rút ra", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                                Text(L.s("withdraw"), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                             }
                         }
                     }
@@ -299,7 +299,7 @@ fun SavingGoalDetailScreen(
             ) {
                 Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = Color(0xFFE17055))
                 Spacer(Modifier.width(8.dp))
-                Text("Xóa mục tiêu", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                Text(L.s("delete_goal"), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
             }
         }
     }

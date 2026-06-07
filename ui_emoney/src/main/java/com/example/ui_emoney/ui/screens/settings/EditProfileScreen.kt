@@ -1,4 +1,4 @@
-﻿package com.example.ui_emoney.ui.screens.settings
+package com.example.ui_emoney.ui.screens.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui_emoney.ui.components.PrimaryButton
 import com.example.ui_emoney.ui.components.AppTopBar
+import com.example.ui_emoney.utils.L
 
 @Composable
 fun EditProfileScreen(
@@ -28,7 +29,7 @@ fun EditProfileScreen(
     var threshold by remember(uiState.budgetThreshold) { mutableStateOf(uiState.budgetThreshold.toFloat()) }
 
     Scaffold(
-        topBar = { AppTopBar(title = "Chỉnh sửa hồ sơ", onBackClick = onBack) },
+        topBar = { AppTopBar(title = L.s("edit_profile"), onBackClick = onBack) },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
@@ -41,7 +42,7 @@ fun EditProfileScreen(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Họ và tên") },
+                label = { Text(L.s("full_name")) },
                 leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
@@ -50,7 +51,7 @@ fun EditProfileScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Email") },
+                label = { Text(L.s("email")) },
                 leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -60,11 +61,11 @@ fun EditProfileScreen(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = "Ngưỡng cảnh báo chi tiêu: ${threshold.toInt()}%",
+                text = "${L.s("budget_warning_threshold")}: ${threshold.toInt()}%",
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
             )
             Text(
-                text = "Ứng dụng sẽ gửi thông báo khi danh mục chi tiêu đạt ngưỡng này so với hạn mức.",
+                text = L.s("budget_warning_desc"),
                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
 
@@ -79,7 +80,7 @@ fun EditProfileScreen(
             Spacer(Modifier.weight(1f))
 
             PrimaryButton(
-                text = "Lưu thay đổi",
+                text = L.s("save_changes"),
                 onClick = { 
                     viewModel.updateProfile(name, threshold.toInt())
                     onBack() 

@@ -1,4 +1,4 @@
-﻿package com.example.ui_emoney.ui.screens.budget
+package com.example.ui_emoney.ui.screens.budget
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -85,7 +85,7 @@ fun BudgetDetailScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = if (isEdit) "Chỉnh sửa ngân sách" else "Thêm ngân sách",
+                title = if (isEdit) L.s("budget_edit_title") else L.s("budget_add_title"),
                 onBackClick = onBack
             )
         },
@@ -152,30 +152,30 @@ fun BudgetDetailScreen(
             AppCard {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        "Tên ngân sách",
+                        L.s("budget_name"),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     AppTextField(
                         value = nameText,
                         onValueChange = { nameText = it },
-                        placeholder = "Ví dụ: Ăn uống, Tiền chợ...",
+                        placeholder = L.s("budget_name_hint"),
                         leadingIcon = Icons.Default.Edit
                     )
 
                     Text(
-                        "Giới hạn chi tiêu",
+                        L.s("budget_limit_label"),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     AppTextField(
                         value = formatMoneyInput(amountText),
                         onValueChange = { amountText = onlyDigits(it) },
-                        placeholder = "Số tiền giới hạn",
+                        placeholder = L.s("budget_limit_hint"),
                         leadingIcon = Icons.Default.AttachMoney,
                         keyboardType = KeyboardType.Number
                     )
 
                     Text(
-                        "Áp dụng cho tháng",
+                        L.s("budget_month_for"),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     MonthPicker(
@@ -203,7 +203,7 @@ fun BudgetDetailScreen(
 
             if (!isEdit) {
                 Text(
-                    "Chọn danh mục chi tiêu",
+                    L.s("budget_category"),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                 )
                 CategoryIconGrid(
@@ -219,7 +219,7 @@ fun BudgetDetailScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PrimaryButton(
-                    text = if (isEdit) "Lưu thay đổi" else "Tạo ngân sách",
+                    text = if (isEdit) L.s("save_changes") else L.s("budget_create_btn"),
                     onClick = {
                         val amount = amountText.toDoubleOrNull() ?: 0.0
                         if (amount > 0) {
@@ -260,10 +260,10 @@ fun BudgetDetailScreen(
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(8.dp))
-                        Text("Xoá ngân sách")
+                        Text(L.s("budget_delete"))
                     }
                 } else {
-                    OutlineButton(text = if (L.isVi()) "Huỷ" else "Cancel", onClick = onBack)
+                    OutlineButton(text = L.s("cancel"), onClick = onBack)
                 }
             }
 
@@ -288,7 +288,7 @@ private fun MonthPicker(
             Icon(Icons.Default.ChevronLeft, contentDescription = null)
         }
         Text(
-            "Tháng $month/$year",
+            "${L.s("budget_period")} $month/$year",
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
         )
         IconButton(onClick = onNext) {
